@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFDFB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15171B" media="(prefers-color-scheme: dark)">
+<meta name="tracker-token" content="{{TOKEN}}">
+<title>Internship Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 24' fill='none' stroke='%234F6BE0' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4.3 3.4 3.8 18.8M9 3.7l-.3 14.9M13.7 3.2l.1 15.7M18.4 3.6l-.4 15M1.6 15.7 21.9 6.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+<script src="page.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#calendar" data-t="skip">Go to the calendar</a>
+
+<header class="top">
+  <p class="brand">
+    <svg class="mark" viewBox="0 0 24 22" aria-hidden="true"><path d="M4.3 3.4 3.8 18.8M9 3.7l-.3 14.9M13.7 3.2l.1 15.7M18.4 3.6l-.4 15M1.6 15.7 21.9 6.4"/></svg>
+    <span>Internship Tracker</span>
+  </p>
+  <div class="find">
+    <label class="vh" for="search" data-t="searchLabel">Search your applications</label>
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.2 13.2 17.5 17.5M14.6 8.9a5.7 5.7 0 1 1-11.4 0 5.7 5.7 0 0 1 11.4 0Z"/></svg>
+    <input id="search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-t-placeholder="searchHint" placeholder="Which company?">
+  </div>
+  <div class="langs" role="group" data-t-label="language" aria-label="Language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+  </div>
+</header>
+
+<noscript><p class="notice">This page needs JavaScript. Cette page a besoin de JavaScript.</p></noscript>
+<div id="notice" class="notice" role="alert" hidden></div>
+<p id="loading" class="loading" data-t="loading">Reading your list</p>
+
+<main id="main" hidden>
+  <section class="sum">
+    <h1 id="headline"></h1>
+    <p id="counts"></p>
+  </section>
+
+  <section class="write" data-t-label="addTitle" aria-label="Add an application">
+    <button type="button" id="add-open" class="btn wide" aria-expanded="false" aria-controls="add" data-t="addTitle">Add an application</button>
+    <form id="add" novalidate autocomplete="off">
+      <div class="sentence">
+        <div class="blank b-company"><label for="a-company" data-t="iApplied">I applied to</label><input id="a-company" name="company" maxlength="200" data-t-placeholder="company" data-t-label="iAppliedFull"></div>
+        <div class="blank b-role"><label for="a-role" data-t="forRole">for</label><input id="a-role" name="role" maxlength="300" data-t-placeholder="role" data-t-label="forRoleFull"></div>
+        <div class="blank b-date"><label for="a-date" data-t="onDay">on</label><input id="a-date" name="date" type="date" data-t-label="onDayFull"></div>
+        <div class="send">
+          <button type="button" id="add-more" class="link" aria-expanded="false" aria-controls="add-details" data-t="more">More details</button>
+          <button type="submit" class="btn solid" data-t="add">Add</button>
+        </div>
+      </div>
+      <div id="add-details" class="fields" hidden></div>
+      <div class="hints"><p id="add-day" role="status"></p><p id="add-known" class="known" hidden></p></div>
+      <p id="add-error" class="error" role="alert" hidden></p>
+      <div id="add-twice" class="twice" tabindex="-1" hidden></div>
+    </form>
+  </section>
+
+  <div class="desk">
+    <section id="calendar" class="cal" tabindex="-1" aria-labelledby="month">
+      <div class="cal-head">
+        <h2 id="month" aria-live="polite"></h2>
+        <div class="turn">
+          <button type="button" id="go-today" class="link"><span data-t="backToToday">Back to today</span><svg class="icon" viewBox="0 0 40.5 33" aria-hidden="true"><path d="M28.6 3.6C16.8-.2 4.2 5.4 3 15.6 1.9 25.4 11 31.4 21.2 31c10.6-.4 17-7.2 16.4-15.8C37 7 27.8 2.4 16.6 4.8"/></svg></button>
+          <button type="button" id="prev" class="round" data-t-label="prevMonth"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.2 4.5 6.8 10l5.4 5.5"/></svg></button>
+          <button type="button" id="next" class="round" data-t-label="nextMonth"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.8 4.5 13.2 10l-5.4 5.5"/></svg></button>
+        </div>
+      </div>
+      <table id="grid" role="grid" aria-labelledby="month"><thead></thead><tbody></tbody></table>
+      <div class="cal-foot"><p id="legend"></p><p id="nodate"></p></div>
+      <nav id="year" class="year" data-t-label="monthsNav" aria-label="Months"></nav>
+    </section>
+
+    <section class="book">
+      <div class="tabs" role="tablist" data-t-label="lists" aria-label="Lists">
+        <button type="button" role="tab" id="tab-day" aria-controls="panel" data-panel="day"></button>
+        <button type="button" role="tab" id="tab-due" aria-controls="panel" data-panel="due"></button>
+        <button type="button" role="tab" id="tab-all" aria-controls="panel" data-panel="all"></button>
+        <button type="button" role="tab" id="tab-mail" aria-controls="panel" data-panel="mail" hidden></button>
+      </div>
+      <div id="panel" role="tabpanel" aria-labelledby="tab-day"></div>
+    </section>
+  </div>
+</main>
+
+<footer id="foot" hidden><p id="file"></p></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<p id="say" class="vh" aria-live="polite"></p>
+</body>
+</html>

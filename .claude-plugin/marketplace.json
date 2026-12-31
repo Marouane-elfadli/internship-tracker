@@ -1,0 +1,14 @@
+{
+  "name": "internship-tracker",
+  "description": "Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer.",
+  "owner": {
+    "name": "Marouane-elfadli"
+  },
+  "plugins": [
+    {
+      "name": "internship-tracker",
+      "source": "./",
+      "description": "Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer."
+    }
+  ]
+}

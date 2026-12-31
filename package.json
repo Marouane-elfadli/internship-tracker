@@ -1,0 +1,21 @@
+{
+  "name": "@marouane-elfadli/internship-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer.",
+  "keywords": ["internship", "stage", "job-search", "applications", "tracker", "students", "csv", "cli", "claude-code"],
+  "homepage": "https://github.com/Marouane-elfadli/internship-tracker",
+  "repository": "github:Marouane-elfadli/internship-tracker",
+  "license": "MIT",
+  "author": "Marouane El Fadli",
+  "bin": {
+    "internship-tracker": "skills/internship-tracker/scripts/internship-tracker.cjs"
+  },
+  "files": ["skills/"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 20, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - name: The command works from a clean copy
+        shell: bash
+        run: |
+          node tests/make-demo.cjs demo
+          node skills/internship-tracker/scripts/internship-tracker.cjs on yesterday --file demo/applications.csv
+          node skills/internship-tracker/scripts/internship-tracker.cjs stats --file demo/applications.csv

@@ -1,0 +1,13 @@
+{
+  "name": "internship-tracker",
+  "version": "1.0.0",
+  "description": "Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer.",
+  "author": {
+    "name": "Marouane-elfadli",
+    "url": "https://github.com/Marouane-elfadli"
+  },
+  "homepage": "https://github.com/Marouane-elfadli/internship-tracker",
+  "repository": "https://github.com/Marouane-elfadli/internship-tracker",
+  "license": "MIT",
+  "keywords": ["internship", "stage", "job-search", "applications", "students"]
+}
