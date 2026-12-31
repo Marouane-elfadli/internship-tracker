@@ -1,11 +1,12 @@
 'use strict';
+const { decodeAs } = require('./western.cjs');
 // One email, from its bytes to its words: headers, charsets, parts, HTML. Nothing in an email is ever run or opened.
 
 const MAX_HEADER = 4000;
 const MAX_BODY = 300000;
 const MAX_TEXT = 6000;
 
-const decodeWith = (charset, bytes) => { try { return new TextDecoder(charset).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); } };
+const decodeWith = (charset, bytes) => { try { return decodeAs(charset, bytes); } catch { return decodeAs('windows-1252', bytes); } };
 function decodeBytes(bytes, charset = '') {
   if (charset && !/^(?:us-ascii|utf-?8)$/i.test(charset)) return decodeWith(charset, bytes);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return decodeWith('windows-1252', bytes); }

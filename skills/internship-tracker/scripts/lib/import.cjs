@@ -4,6 +4,7 @@ const { CsvProblem, parseCsv, readValue } = require('./csv.cjs');
 const { readDays } = require('./days.cjs');
 const { words, companyKey, sameOffer } = require('./matching.cjs');
 const { COLUMNS, Problem, statusFrom, decode, cleanText, checkLink } = require('./applications.cjs');
+const { decodeAs } = require('./western.cjs');
 
 // The usual names of each column, without accents or punctuation.
 const NAMES = {
@@ -33,7 +34,7 @@ function toText(bytes, file) {
   if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
   try { return decode(bytes, file).replace(/^\uFEFF/, ''); } catch (error) {
     if (bytes.includes(0) || bytes.subarray(0, 2).toString('latin1') === 'PK') throw error;
-    return new TextDecoder('windows-1252').decode(bytes);
+    return decodeAs('windows-1252', bytes);
   }
 }
 
