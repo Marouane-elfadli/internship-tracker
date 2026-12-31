@@ -6,7 +6,7 @@ const { localToday } = require('../skills/internship-tracker/scripts/lib/days.cj
 
 const windows = (hex) => ({ platform: 'win32', env: {}, run: () => `\r\nHKEY_LOCAL_MACHINE\\SYSTEM\r\n    ActiveTimeBias    REG_DWORD    ${hex}\r\n\r\n` });
 const unix = (text) => ({ platform: 'linux', env: {}, run: () => text });
-const node = -new Date().getTimezoneOffset();
+const node = 0 - new Date().getTimezoneOffset(); // never -0, on a computer in UTC
 
 test('the system says how far the clock is from UTC, because the time zones inside Node can be old', () => {
   for (const [system, minutes] of [[windows('0x0'), 0], [windows('0xffffffc4'), 60], [windows('0x12c'), -300], [windows('0xfffffeb6'), 330], [unix('+0100\n'), 60], [unix('-0330\n'), -210], [unix('+0000\n'), 0]]) {
