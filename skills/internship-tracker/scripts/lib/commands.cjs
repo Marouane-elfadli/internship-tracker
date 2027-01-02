@@ -8,10 +8,10 @@ const { words, companyKey, findCompany, closeNames } = require('./matching.cjs')
 const { readBytes } = require('./store.cjs');
 const { readList, choose } = require('./import.cjs');
 const { MARK, makeCalendar } = require('./calendar.cjs');
-const { readGuesses, scanMail, decide, acceptSure } = require('./guesses.cjs');
+const { readGuesses, scanMail, decide, acceptSure, isAnswer } = require('./guesses.cjs');
 const { clean, count, title, dayAndAgo, numbered, table } = require('./terminal.cjs');
 
-const { Problem, Duplicate, STATUSES, statusFrom } = apps;
+const { Problem, Duplicate, ChangedOutside, STATUSES, statusFrom } = apps;
 
 // The oldest first, so the latest is just above the prompt. Without a day: at the top.
 const byDay = (rows) => [...rows].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -245,7 +245,7 @@ function importList(args, context, options) {
     if (added.length > 20) lines.push(`  and ${added.length - 20} more`);
   }
   lines.push('');
-  if (already.length) lines.push(`  ${count(already.length, 'line is', 'lines are')} already in your list, or twice in this file: left out`);
+  if (already.length) lines.push(`  ${count(already.length, 'line is', 'lines are')} already in your list, or twice in this file, and left out:`, ...table(already), '  If one of them is another application: internship-tracker add "Company" "Role" --again', '');
   if (found.noDay) lines.push(`  ${count(found.noDay, 'line has', 'lines have')} no day that can be read`);
   if (found.noStatus) lines.push(`  ${count(found.noStatus, 'line has', 'lines have')} no status: "${usual}" is used (choose with --status)`);
   if (!added.length) lines.push('  Nothing new to add.');
@@ -270,10 +270,15 @@ function exportCalendar(args, context, options) {
   return { text: ['', ...lines, ''].join('\n') };
 }
 
-function undo(args, context) {
-  if (args.length) throw new Problem('Usage: internship-tracker undo');
-  const { removed, restored } = apps.undo(context.place.file, context);
+function undo(args, context, options) {
+  if (args.length) throw new Problem('Usage: internship-tracker undo [--force]');
   const show = (word, rows) => (rows.length ? [`  ${word}`, ...table(rows.slice(0, 10)), ...(rows.length > 10 ? [`  and ${rows.length - 10} more`] : [])] : []);
+  let result;
+  try { result = apps.undo(context.place.file, { ...context, force: options.force }); } catch (error) {
+    if (!(error instanceof ChangedOutside)) throw error;
+    throw new Problem([error.message, ...show('An undo would take away:', error.removed), ...show('and bring back:', error.restored), 'To undo anyway: internship-tracker undo --force'].join('\n'));
+  }
+  const { removed, restored } = result;
   const lines = ['  The last change is undone.', ...show('Gone:', removed), ...show('Back:', restored), '', '  To cancel this undo, run it again.'];
   return { text: ['', ...lines, ''].join('\n') };
 }
@@ -319,7 +324,7 @@ function describeGuesses({ from, to, counted, guesses }, today) {
     if (some.length) lines.push('', `  ${name}`, ...some.flatMap((guess) => guessLines(guess, today)));
   }
   if (open.length) {
-    lines.push('', '  These are guesses. Nothing in your list was changed.', '  To accept:     internship-tracker mail --accept 1,3-5   (or --accept sure)',
+    lines.push('', '  These are guesses. Nothing in your list was changed.', '  To accept:     internship-tracker mail --accept 1,3-5   (or --accept sure: all the sure ones, except the answers)',
       '  To correct:    internship-tracker mail --accept 2 --company "Name" --role "Role" --date 23/12/2026', '  Not one:       internship-tracker mail --dismiss 2', '  On the page:   internship-tracker');
   } else lines.push('', '  Nothing left to check.');
   return lines;
@@ -351,7 +356,7 @@ function mail(args, context, options) {
   const sure = action === 'accept' && options.accept.trim().toLowerCase() === 'sure';
   const numbers = sure ? null : numbersIn(options[action], action);
   if (Object.keys(fields).length && numbers?.size !== 1) throw new Problem('To correct a guess, accept one number at a time.');
-  const wanted = (guess) => (guess.state === 'open') === (action !== 'reopen') && (sure ? guess.sure : numbers.has(guess.number));
+  const wanted = (guess) => (guess.state === 'open') === (action !== 'reopen') && numbers.has(guess.number);
   const results = sure ? acceptSure(file, context) : decide(file, (guesses) => {
     const chosen = guesses.filter(wanted);
     const missing = [...numbers].filter((number) => !chosen.some((guess) => guess.number === number));
@@ -369,9 +374,11 @@ function mail(args, context, options) {
     const other = error.matches?.[0];
     lines.push(`  Not done, ${guess.number}. ${title(guess)}: ${other ? `already in your list as ${title(other)}${other.date ? `, ${longDay(other.date)}` : ''}. If it is another application, accept it alone with --role or --again.` : error.message}`);
   }
-  if (!results.length) lines.push('  No sure guess is waiting.');
+  if (!results.length) lines.push('  No sure application is waiting.');
   else if (action === 'accept' && done.length) lines.push(`  To cancel ${done.length === 1 ? 'it' : 'them all'}: internship-tracker undo`);
-  return { text: ['', ...lines, ''].join('\n'), json: { done: done.length, failed: results.length - done.length } };
+  const answers = sure ? readGuesses(file, context).guesses.filter((guess) => guess.state === 'open' && isAnswer(guess)).length : 0;
+  if (answers) lines.push(`  ${count(answers, 'answer')} ${answers === 1 ? 'is' : 'are'} left to check, one by one: internship-tracker mail --list`);
+  return { text: ['', ...lines, ''].join('\n'), json: { done: done.length, failed: results.length - done.length, ...(sure ? { answers } : {}) } };
 }
 
 module.exports = { on, when, list, due, stats, add, status, import: importList, export: exportCalendar, undo, mail };

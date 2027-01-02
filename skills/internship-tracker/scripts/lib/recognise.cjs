@@ -15,7 +15,7 @@ const oneOf = (...parts) => new RegExp(parts.join('|'));
 const sentencesOf = (mail) => [mail.subject, ...mail.text.split(/(?<=[.!?])\s+|\n\s*\n/)].map((part) => fold(part.replace(/\n/g, ' ')).trim()).filter(Boolean);
 
 // "If you do not hear from us, your application was not selected" is not a refusal: the condition comes before the words.
-const CONDITION = /\b(?:if|unless|in case|should you|only (?:shortlisted|selected|successful)|until|si|s'il|sans (?:reponse|retour|nouvelles?)|en l'absence|dans le cas|au cas|le cas echeant|passe ce delai|lorsque)\b/;
+const CONDITION = /\b(?:if|unless|in case|should (?:you|your)|provided that|only (?:shortlisted|selected|successful)|(?:shortlisted|selected|successful) (?:candidates|applicants) will|until|si|s'il|sans (?:reponse|retour|nouvelles?)|en l'absence|dans le cas|en cas|au cas|le cas echeant|sous reserve|passe ce delai|lorsque|candidats (?:retenus|(?:pre)?selectionnes) seront)\b/;
 function says(sentences, pattern) {
   return sentences.some((sentence) => {
     const found = pattern.exec(sentence);
@@ -24,13 +24,47 @@ function says(sentences, pattern) {
   });
 }
 
+// A condition can also come after the words: "We will contact you to schedule an interview if your profile matches".
+// A new part of the sentence, the aim ("a call to see if"), or the convenience of the student is not such a condition: "..., let us know if Tuesday suits you".
+const NEW_PART = /[,;:(]\s*\S|\b(?:but|mais|let|please|veuillez|merci|know|savoir|tell|dites|dire|(?:and|et)(?! (?:an?|the|une?|l[ae]s?)\b))\b|\b(?:see|check|find out|voir|verifier) $/;
+const CONVENIENCE = /^(?: possible\b|[^,;:.]{0,60}(?:\b(?:suits? you|(?:that|this|it) works|works for you|vous convien\w*|still interested|toujours interess\w*|questions?|your (?:schedule|availability)|votre (?:agenda|planning|emploi du temps))\b|\b(?:you|you're|vous) [^,;:.]{0,20}\b(?:available|free|disponibles?)\b))/;
+const THEIR_CHOICE = /^[^,;:.]{0,80}(?:\b(?:your|votre|vos) (?:profile?s?|application|candidature|dossier|cv|resume|experience|competences|skills|background|qualifications|parcours)\b|\b(?:we|nous|selected|shortlisted|successful|chosen|(?:pre)?selectionnee?s?|retenue?s?|match\w*|correspond\w*|suitable|fit|necessary|needed|required|necessaire)\b)/;
+// "We will not fail to" and "do not hesitate to" say yes.
+const NOT_A_NO = /\b(?:ne |n')(?:manqu|hesit)\w* (?:pas|point)\b/g;
+
+// Is it said of the candidates in general? "Applicants who are not selected", and for an interview also "we invite the best candidates", "we are scheduling interviews".
+const OTHERS = /\b(?:candidates|applicants|profiles|those|candidats|profils|personnes|ceux)\b(?:(?!\b(?:we|i|you|your|nous|je|vous|votre)\b)[^,;:])*$/;
+const INVITED = /\b(?:candidates|applicants|candidats|profils|interviews|entretiens)\b/;
+const toReader = (before, words, after) => /\b(?:you|your|vous|votre|vos) (?:(?!and\b|et\b)\w+ ){0,2}$/.test(before) || /\b(?:you|your|vous|votre|vos)\b/.test(words) || /^\w* (?:with|for|avec|pour) (?:you|vous)\b/.test(after);
+
+// 'sure', 'maybe' when a condition is not understood, 'others' when it is about the candidates in general,
+// or '' when the words are not said, or only under a condition.
+function weigh(sentences, pattern, others) {
+  let best = '';
+  for (const text of sentences) {
+    const sentence = text.replace(NOT_A_NO, ';');
+    const found = pattern.exec(sentence);
+    if (!found || CONDITION.exec(sentence)?.index < found.index) continue;
+    const end = found.index + found[0].length;
+    const after = [...sentence.matchAll(new RegExp(CONDITION, 'g'))].filter(({ index }) => !NEW_PART.test(sentence.slice(end, Math.max(end, index))))
+      .map((condition) => sentence.slice(condition.index + condition[0].length)).filter((rest) => !CONVENIENCE.test(rest));
+    if (after.some((rest) => THEIR_CHOICE.test(rest))) continue;
+    const [before, rest] = [sentence.slice(0, found.index), sentence.slice(end)];
+    const general = OTHERS.test(before) || others?.test(found[0] + rest.split(/[,;:]| (?:and|et|but|mais) /)[0]);
+    if (general && !toReader(before, found[0], rest)) best ||= 'others';
+    else if (after.length) best = 'maybe';
+    else return 'sure';
+  }
+  return best;
+}
+
 const JOB = /\b(?:stages?|stagiaires?|interns?|internships?|pfe|alternance|postes?|positions?|roles?|jobs?|recrut\w*|recruit\w*|hiring|talents?|careers?|candidat(?:e|es|s)?|rh|hr|emploi)\b/;
 const OTHER_KIND = /\b(?:visa|master|licence|bachelor|doctorat|admissions?|bourses?|scholarships?|student room|rooms?|logement|apartment|rental|housing|residence|loan|credit|cards?|carte|assurance|insurance|passport|store|version|mise a jour|telecharg\w*|inscription|paper|order|commande)\b/;
 
 // ---------- What companies and job sites write ----------
 
 const UNFINISHED = /(?:finish|complete|continue|terminez|finalisez|terminer|finaliser)\b[^.]{0,30}(?:application|candidature)|commence une candidature|not been submitted|(?:pas encore|ne sera) (?:ete )?envoyee/;
-const ADVERT = /new jobs?\b|jobs? alert|job alert|nouvelles offres|alerte emploi|offres? correspond|jobs? for you|is hiring|are hiring|easy apply|apply now|postulez maintenant|conseils|questions|workshop|newsletter/;
+const ADVERT = /new jobs?\b|jobs? alert|job alert|nouvelles offres|alerte emploi|(?<!\bsi une (?:autre |nouvelle )?)offres? correspond|jobs? for you|is hiring|are hiring|easy apply|apply now|postulez maintenant|conseils|questions|workshop|newsletter/;
 const BULK = /unsubscribe|desabonn|desinscri/;
 const CONFIRMED = oneOf(
   "your application\\b[^.]{0,90}\\b(?:was|has been) (?:successfully )?(?:sent|submitted|received)", "^application (?:submitted|received|sent)", "(?:received|got) your application",
@@ -39,9 +73,13 @@ const CONFIRMED = oneOf(
   "merci d'avoir postule", "reception de votre candidature", 'vous avez postule', "^candidature (?:envoyee|transmise|recue|indeed)", 'ont ete envoyes a',
 );
 const REFUSED = oneOf(
-  'regret to inform', "(?:not|won't) (?:be )?(?:moving|move|progress\\w*|proceed\\w*|continu\\w*|pursu\\w*)[^.]{0,20}\\b(?:forward|with|further|your|application)", 'not to (?:proceed|move|continue|progress)', '(?:other|another|different) (?:candidates?|applicants?)',
-  '(?:not|unfortunately not) (?:been )?(?:selected|successful|retained|shortlisted)', 'unable to offer', '(?:position|role|internship) (?:has been|is|was) (?:already )?filled',
-  "pas (?:ete )?(?:retenue?|selectionnee?)", "(?:ne|n'|pas|regret)[^.]{0,90}(?:suite favorable|donner suite|pu retenir|vous retenir)", "(?:au|le) regret de", 'regrettons de', "(?:un autre|d'autres) (?:candidat|profil)", 'poste (?:a ete |est )?(?:deja )?pourvu', 'reponse negative',
+  'regret to inform', "(?:not|won't) (?:be )?(?:moving|move|progress\\w*|proceed\\w*|continu\\w*|pursu\\w*)[^.]{0,20}\\b(?:forward|with|further|your|application)", 'not to (?:proceed|move|continue|progress)',
+  // Other candidates are a refusal only when one was chosen: "we are still reviewing other applicants" is not.
+  "\\b(?:mov(?:e|ed|ing)|go(?:ne|ing)?|went|proceed\\w*|progress\\w*|continu\\w*|pursu\\w*|cho(?:se|sen|ose)|select(?:ed)?|hired?|offer(?:ed)?|given?|gave|found|prefer\\w*|favou?r|filled)\\b(?:(?!review|interview|consider|evaluat|assess|screen|meet|\\byou\\b)[^.]){0,40}\\b(?:other|another|different) (?:candidates?|applicants?)",
+  "(?:other|another|different) (?:candidates?|applicants?) (?:(?:was|were|has been|have been|who|whose|with|that)\\b[^.]{0,50}\\b(?:selected|chosen|hired|preferred|accepted|better|closer|closely|more|stronger)\\b)",
+  '(?:not|unfortunately not) (?:been )?(?:selected|successful|retained|shortlisted)', 'unable to offer', '(?:position|role|internship) (?:has (?:already |now )?been|is|was) (?:already |now )?filled',
+  "pas (?:ete )?(?:retenue?|selectionnee?)", "\\b(?:ne\\b|n'|pas\\b|regret)(?:(?!\\b(?:mais|si)\\b)[^.]){0,90}(?:suite favorable|donner suite|pu retenir|vous retenir)", 'aucune suite', '\\bpas suite a\\b', "(?:au|le) regret de", 'regrettons de',
+  "\\b(?:retenu\\w*|retenir|cho(?:isi\\w*|ix)|opte\\w*|(?:pre)?selectionne\\w*|prefere\\w*|privilegi\\w*|recrute\\w*|poursuiv\\w*|continuer|avancer|attribue\\w*|confie\\w*)\\b(?:(?!etud|exam|analys|rencontr|recevoir|entretien)[^.]){0,60}(?:un autre|d'autres) (?:candidat|profil)", "(?:un autre|d'autres) (?:candidat|profil)\\w* [^.,;]{0,50}\\b(?:retenus?|choisis?|(?:pre)?selectionnes?|plus|mieux|davantage)\\b", 'poste (?:a ete |est )?(?:deja )?pourvu', 'reponse negative',
 );
 const SOFT_REFUSAL = /unfortunately|malheureusement|regret/;
 const INTERVIEW = oneOf(
@@ -69,15 +107,17 @@ function readReceived(mail) {
   const platform = isPlatform(mail.from);
   const confirmed = says(sentences, CONFIRMED);
   if (UNFINISHED.test(all) || (OTHER_KIND.test(all) && !JOB.test(all))) return null;
-  const refused = says(sentences, REFUSED);
-  const interview = says(sentences, INTERVIEW);
+  // A confirmation often says what happens to the candidates in general. Alone, such a sentence is a "maybe".
+  const general = (said) => (said !== 'others' ? said : confirmed ? '' : 'maybe');
+  const refused = general(weigh(sentences, REFUSED));
+  const interview = general(weigh(sentences, INTERVIEW, INVITED));
   if (ADVERT.test(all) && !confirmed && !refused && !interview) return null;
   const about = YOUR_APPLICATION.test(all);
   const bulk = BULK.test(all) && !platform;
   const answer = (status, sure, why) => ({ kind: 'answer', status, sure: sure && !bulk && !ADVERT.test(all), why, about: about && !bulk });
-  if (refused) return interview ? answer('refused', false, 'unclear') : answer('refused', true, 'refused');
+  if (refused) return interview || refused === 'maybe' ? answer('refused', false, 'unclear') : answer('refused', true, 'refused');
   if (says(sentences, OFFERED)) return interview ? answer('interview', false, 'unclear') : answer('accepted', false, 'accepted');
-  if (interview) return answer('interview', true, 'interview');
+  if (interview) return interview === 'maybe' ? answer('interview', false, 'unclear') : answer('interview', true, 'interview');
   if (says(sentences, TEST)) return answer('answered', false, 'test');
   if (confirmed) return { kind: 'application', sure: (platform || JOB.test(all)) && !bulk && !FREE_MAIL.test(domainOf(mail.from)), why: 'confirmed' };
   if (about && (says(sentences, ON_HOLD) || SOFT_REFUSAL.test(all))) return answer('answered', false, 'unclear');

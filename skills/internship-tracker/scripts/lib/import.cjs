@@ -2,7 +2,7 @@
 // Reads a list the student already has: any usual column names, in French or English, from any spreadsheet.
 const { CsvProblem, parseCsv, readValue } = require('./csv.cjs');
 const { readDays } = require('./days.cjs');
-const { words, companyKey, sameOffer } = require('./matching.cjs');
+const { words, companyKey, countryOf, surelySameOffer } = require('./matching.cjs');
 const { COLUMNS, Problem, statusFrom, decode, cleanText, checkLink } = require('./applications.cjs');
 const { decodeAs } = require('./western.cjs');
 
@@ -98,8 +98,8 @@ function choose(entries, rows) {
   const seen = new Set();
   const [added, already] = [[], []];
   for (const entry of entries) {
-    const line = JSON.stringify([companyKey(entry.company), entry.role, entry.date, entry.link]);
-    const isKnown = seen.has(line) || (known.get(companyKey(entry.company)) || []).some((row) => sameOffer(row, entry));
+    const line = JSON.stringify([companyKey(entry.company), countryOf(entry.company), entry.role, entry.date, entry.link]);
+    const isKnown = seen.has(line) || (known.get(companyKey(entry.company)) || []).some((row) => surelySameOffer(row, entry));
     seen.add(line);
     (isKnown ? already : added).push(entry);
   }

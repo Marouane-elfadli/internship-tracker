@@ -60,14 +60,14 @@ La dernière répond, avec une liste inventée :
 | `status <entreprise> entretien` | Enregistre une réponse |
 | `due` | Qui relancer ? Après 8 jours sans réponse, ou `--days N` |
 | `list`, `stats` | Toute la liste, par statut, par jours ou par mots, et les totaux |
-| `import ancienne-liste.csv` | Reprend la liste que vous avez déjà, venue d'Excel ou de Google Sheets, en français ou en anglais |
+| `import ancienne-liste.csv` | Reprend la liste que vous avez déjà, venue d'Excel ou de Google Sheets, en français ou en anglais. La commande nomme chaque ligne laissée de côté parce que vous l'avez déjà. |
 | `export --ics` | Met les prochaines relances dans votre calendrier |
 | `mail mes-mails.mbox` | Quelles candidatures sont dans mes mails et pas dans ma liste ? |
-| `undo` | Annule le dernier changement |
+| `undo` | Annule le dernier changement. Si vous avez modifié le fichier vous-même depuis, la commande s'arrête et montre ce qui disparaîtrait. `--force` le fait quand même. |
 
 Un jour peut s'écrire `hier`, `"aujourd'hui"`, `23/12/2026` (le jour d'abord), `2026-12-23` ou `"23 décembre"`. Les réponses du terminal sont en anglais simple. `--help` affiche toutes les options.
 
-Les statuts sont found (trouvée), prepared (préparée), approved (validée), sent (envoyée), answered (réponse), interview (entretien), refused (refusée), accepted (acceptée) et skipped (ignorée). Les deux langues marchent. Quand une offre seulement trouvée passe à « envoyée », sa date devient celle de l'envoi.
+Les statuts sont found (trouvée), prepared (préparée), approved (validée), sent (envoyée), answered (réponse), interview (entretien), refused (refusée), accepted (acceptée) et skipped (ignorée). Les deux langues marchent. Quand une offre seulement trouvée passe à « envoyée », sa date devient celle de l'envoi. Dans le formulaire « Modifier » de la page, le jour affiché est celui qui est enregistré.
 
 ## Retrouver vos candidatures dans vos mails
 
@@ -76,7 +76,7 @@ Les mails envoyés et les confirmations reçues disent où vous avez postulé. I
 - **Avec Claude Code**, dites « regarde mon Gmail ». Claude cherche les mails qui parlent de vos candidatures et ne fait que les lire. Leur texte passe alors par Claude.
 - **Sur votre ordinateur seulement** : téléchargez vos mails avec [Google Takeout](https://takeout.google.com) (choisissez seulement Mail), décompressez le fichier, puis lancez `internship-tracker mail mes-mails.mbox`.
 
-Vérifiez les suppositions sur la page, ou avec `mail --accept 1,3-5` et `mail --dismiss 2`. L'outil ne demande jamais votre mot de passe Gmail et ne garde pas le texte de vos mails.
+Vérifiez les suppositions sur la page, ou avec `mail --accept 1,3-5` et `mail --dismiss 2`. `mail --accept sure`, ou le bouton de la page, ajoute d'un coup toutes les candidatures sûres. Il n'accepte jamais une réponse (entretien, refus, acceptation) et ne change aucune ligne de votre liste : celles-là se vérifient une par une. L'outil ne demande jamais votre mot de passe Gmail et ne garde pas le texte de vos mails.
 
 ## Avec Claude Code
 
@@ -95,7 +95,7 @@ date,company,role,location,link,score,status,cv_used,note
 ```
 
 - Un changement ne touche qu'une ligne. Les autres lignes, vos colonnes et vos mots restent exactement comme ils étaient.
-- La version d'avant le dernier changement est gardée à côté, dans `applications.csv.bak`.
+- La version d'avant le dernier changement est gardée à côté, dans `applications.csv.bak`. Le petit fichier `applications.csv.sha256` permet à `undo` de voir que vous avez modifié la liste vous-même depuis.
 - Fermez le fichier dans Excel avant d'ajouter quelque chose : tant qu'il est ouvert, Excel le bloque.
 
 [Internship Hunter](https://github.com/Marouane-elfadli/internship-hunter) trouve des offres et les enregistre dans le même fichier. Chaque outil marche aussi tout seul.

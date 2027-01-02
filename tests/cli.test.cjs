@@ -214,6 +214,36 @@ test('import: shows first, adds only with --yes, and never twice', () => {
   assert.match(fails(['import'], file), /import <file\.csv>/);
 });
 
+test('import: the lines left out are named, and the other jobs of a company are added', () => {
+  const file = withRows('2026-12-01,OCP,Stage PFE,,,,sent,,', '2026-12-01,Capgemini Maroc,Data Engineer,,,,sent,,');
+  const before = read(file);
+  const other = csvFile('company,role,date\nOCP,Cybersecurity analyst,2026-12-20\nOCP,Web developer,2026-12-20\nCapgemini France,Data Engineer,2026-12-20\nCapgemini Maroc,Data Engineer,2026-12-01\n', 'old.csv');
+  assert.match(ok(['import', other], file), /3 applications to add/);
+  assert.match(ok(['import', other, '--yes'], file), /1 line is already in your list[^\n]*left out:\n  2026-12-01 .*Capgemini Maroc .*Data Engineer\n/);
+  assert.equal(read(file), `${before}2026-12-20,OCP,Cybersecurity analyst,,,,sent,,\n2026-12-20,OCP,Web developer,,,,sent,,\n2026-12-20,Capgemini France,Data Engineer,,,,sent,,\n`);
+  const now = read(file);
+  const again = ok(['import', file, '--yes'], file);
+  assert.match(again, /Nothing new/);
+  for (const words of [/OCP +Stage PFE/, /OCP +Cybersecurity analyst/, /OCP +Web developer/, /Capgemini France +Data Engineer/, /Capgemini Maroc +Data Engineer/]) assert.match(again, words);
+  assert.equal(read(file), now);
+  for (const role of ['Data Engineer', '']) assert.match(fails(['add', 'Capgemini', role], file), /already applied/, 'add still warns');
+  assert.match(fails(['add', 'OCP', 'Stage'], file), /already applied/);
+});
+
+test('undo: a list that changed outside the tool is not touched without --force', () => {
+  const file = list();
+  ok(['add', 'New Moon', 'Tester'], file);
+  fs.appendFileSync(file, '2026-12-30,Hand Typed,Tester,,,,sent,,\n');
+  const edited = read(file);
+  const said = fails(['undo'], file);
+  assert.match(said, /changed[\s\S]*Hand Typed[\s\S]*undo --force/);
+  assert.equal(read(file), edited);
+  assert.match(ok(['undo', '--force'], file), /Gone:[\s\S]*Hand Typed/);
+  assert.equal(read(file), `${[HEADER, ...LIST].join('\n')}\n`);
+  ok(['undo'], file);
+  assert.equal(read(file), edited, 'the forced undo can be undone');
+});
+
 test('export: only the follow-ups to come, and never over a file made by someone else', () => {
   const file = withRows(...LIST, '2026-12-29,New Moon,Tester,,,,sent,,');
   const out = path.join(tempDir(), 'follow.ics');

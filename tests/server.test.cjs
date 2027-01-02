@@ -101,6 +101,13 @@ test('PATCH: 200 with the row, then 409 "changed" for an old version', async () 
   for (const id of ['0', '9', '-1', 'x', '1.0', '__proto__']) assert.equal((await write('PATCH', `/api/rows/${id}`, { status: 'sent', version: now })).status, 404, id);
 });
 
+test('PATCH: sent with the day that was shown keeps this day, sent alone is today', async () => {
+  const file = withRows('2026-12-20,Blue Lantern,Tester,,,,found,,', '2026-12-20,Orange Kite,Tester,,,,found,,', 'mid December,Red Boat,Tester,,,,found,,');
+  const { ask, write } = await open(file);
+  const change = async (id, body) => (await write('PATCH', `/api/rows/${id}`, { ...body, version: (await ask('GET', '/api/state')).json.version })).json.row.date;
+  assert.deepEqual([await change(1, { status: 'sent', date: '2026-12-20' }), await change(2, { status: 'sent' }), await change(3, { status: 'sent', date: 'mid December' })], ['2026-12-20', TODAY, 'mid December']);
+});
+
 test('a day that cannot be read is given as it is written, and stays when something else changes', async () => {
   const file = withRows('mid December,Blue Lantern,Tester,,,,sent,,');
   const { ask, write } = await open(file);
@@ -260,6 +267,7 @@ test('the guesses from the mail: read, accept, undo, dismiss, accept the sure on
 
   assert.equal((await write('POST', `/api/mail/${red.id}`, { action: 'dismiss' })).json.guess.state, 'dismissed');
   assert.equal((await write('POST', `/api/mail/${red.id}`, { action: 'reopen' })).json.guess.state, 'open');
-  assert.deepEqual((await write('POST', '/api/mail/accept-sure', {})).json, { accepted: 2, skipped: 0 }, 'the new one and the refusal');
+  assert.deepEqual((await write('POST', '/api/mail/accept-sure', {})).json, { accepted: 1, skipped: 0 }, 'the new one, not the refusal');
+  assert.match(read(file), /2026-12-01,Orange Kite,Tester,,,,envoyé,,/);
   assert.match(read(file), /2026-12-10,Red Boat,Data Engineer,,,,sent,,/);
 });

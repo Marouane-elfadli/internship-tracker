@@ -1,7 +1,8 @@
 'use strict';
 // Is it the same company? Is it the same offer?
 
-const ENDINGS = new Set(['sarl', 'sa', 'sas', 'ltd', 'inc', 'group', 'groupe', 'maroc', 'morocco', 'france']);
+const COUNTRIES = new Map([['maroc', 'maroc'], ['morocco', 'maroc'], ['france', 'france']]);
+const ENDINGS = new Set(['sarl', 'sa', 'sas', 'ltd', 'inc', 'group', 'groupe', ...COUNTRIES.keys()]);
 const LETTERS = { œ: 'oe', æ: 'ae', ß: 'ss', ø: 'o', ł: 'l' };
 
 // Lower case, no accents, no punctuation. "S.A.R.L." becomes "sarl".
@@ -15,6 +16,14 @@ function companyKey(name) {
   const parts = words(name);
   while (parts.length > 1 && ENDINGS.has(parts[parts.length - 1])) parts.pop();
   return parts.join('') || String(name ?? '').trim().toLowerCase();
+}
+
+// "Capgemini Maroc" and "Capgemini France" have one key, but not one country.
+function countryOf(name) {
+  const parts = words(name);
+  const found = [];
+  while (parts.length > 1 && ENDINGS.has(parts[parts.length - 1])) found.push(COUNTRIES.get(parts.pop()));
+  return found.find(Boolean) || '';
 }
 
 // Words that do not say what the job is.
@@ -42,10 +51,20 @@ function offerLink(link) {
   return place ? url.host.replace(/^www\./, '') + place : '';
 }
 
-function sameOffer(a, b) {
-  if (companyKey(a.company) !== companyKey(b.company)) return false;
+function sameLink(a, b) {
   const link = offerLink(a.link || '');
-  return (link !== '' && link === offerLink(b.link || '')) || similarRole(a.role, b.role);
+  return link !== '' && link === offerLink(b.link || '');
+}
+
+// Perhaps the same offer: enough to warn someone who adds one application.
+const sameOffer = (a, b) => companyKey(a.company) === companyKey(b.company) && (sameLink(a, b) || similarRole(a.role, b.role));
+
+// Certainly the same offer: enough to leave a line out. "Stage PFE" is then not any role, and another country is another company.
+function surelySameOffer(a, b) {
+  if (companyKey(a.company) !== companyKey(b.company)) return false;
+  if (sameLink(a, b)) return true;
+  if (countryOf(a.company) !== countryOf(b.company)) return false;
+  return words(a.role).join(' ') === words(b.role).join(' ') || (roleWords(a.role).size > 0 && roleWords(b.role).size > 0 && similarRole(a.role, b.role));
 }
 
 function findCompany(rows, query) {
@@ -83,4 +102,4 @@ function closeNames(rows, query) {
   return [...names].filter(([key]) => distance(key, wanted) <= allowed).map(([, name]) => name).slice(0, 5);
 }
 
-module.exports = { words, companyKey, roleWords, similarRole, sameOffer, similarName, findCompany, closeNames };
+module.exports = { words, companyKey, countryOf, roleWords, similarRole, sameOffer, surelySameOffer, similarName, findCompany, closeNames };

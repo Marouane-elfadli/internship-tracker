@@ -40,6 +40,8 @@ const WORDS = {
     stopped: 'The tracker has stopped. Your list is safe in its file. Start it again in your terminal:', stoppedCommand: 'internship-tracker', retry: 'Try again', back: 'The tracker is running again.',
     changed: 'Another program changed the file. The list is now up to date: please make your change again.', badFile: 'The list could not be read.', reload: 'Reload the page', badToken: 'The tracker was restarted. Reload the page, then try again.',
     notSaved: 'Not saved: the tracker has stopped. What you typed stays here.', failed: 'This could not be saved.',
+    stepHint: 'Enter saves, Escape goes back.', draft: c => `Not saved yet: ${c}`, saveFirst: 'Save these changes or cancel them first.', undoLate: 'This line was changed in the meantime: it stays as it is.',
+    fileMoved: 'Another program changed the file. What you typed is still here: save it again.', lineMoved: 'Another program changed this line. What you typed is still here: check it, then save.', lineGone: 'This line is no longer in your file. What you typed is still here: copy what you need, then cancel.',
     e_company: 'Write the name of the company.', e_date: 'Give the day you applied. It cannot be in the future.', e_link: 'The link must start with https://, http:// or mailto:.',
     tabMail: 'Mail', mailLink: n => `In your mail: ${num(n)} to check`, mailLook: 'Look in your mail',
     mailFind: 'Find your applications in your mail', mailIntro: 'The emails you sent, and the confirmations you received, say where you applied and on which day. What is found is shown here as guesses, and nothing enters your list before you accept it.',
@@ -49,7 +51,7 @@ const WORDS = {
     copy: 'Copy', copied: 'Copied', mailAgain: 'Look in your mail again',
     mailAbout: n => (n ? `About ${num(n)} ${one(n, 'application', 'applications')} in your mail` : 'No application found in your mail'), mailKnown: n => `${num(n)} already in your list.`, mailDates: (a, b) => `Emails from ${a} to ${b}.`,
     mailGuess: 'These are guesses. Nothing enters your list before you accept it.', mailDone: 'Nothing left to check.', mailBad: 'The guesses could not be read.',
-    acceptSure: n => `Accept the ${num(n)} sure ones`, accepting: 'Accepting', sureDone: (n, left) => `${num(n)} accepted${left ? `, ${num(left)} left for you to check` : ''}.`,
+    answersLeft: n => `${num(n)} ${one(n, 'answer to check.', 'answers to check, one by one.')}`, acceptSure: n => `Accept the ${num(n)} sure applications`, accepting: 'Accepting', sureDone: (n, left) => `${num(n)} accepted${left ? `, ${num(left)} left for you to check` : ''}.`,
     answersHead: n => `${num(n)} ${one(n, 'answer', 'answers')} to an application in your list`, missingHead: n => `${num(n)} not in your list yet`,
     sure: 'Sure', maybe: 'Maybe', noRole: 'role not stated', dayUnknown: 'day not stated', nowStatus: (a, b) => [`${a}, `, `now ${b}`], emailOf: d => `Email of ${d}`, appliedOn: d => `Sent on ${d}`,
     accept: 'Accept', acceptOf: c => `Accept: ${c}`, notOne: 'Not an application', notAnswer: 'Not an answer', dismissed: c => `Set aside: ${c}.`, mailTwice: r => `Already in your list: ${r}.`,
@@ -86,6 +88,8 @@ const WORDS = {
     stopped: 'Le tracker s’est arrêté. Votre liste est à l’abri dans son fichier. Relancez-le dans votre terminal :', stoppedCommand: 'internship-tracker', retry: 'Réessayer', back: 'Le tracker fonctionne à nouveau.',
     changed: 'Un autre programme a modifié le fichier. La liste est maintenant à jour : refaites votre changement.', badFile: 'La liste n’a pas pu être lue.', reload: 'Recharger la page', badToken: 'Le tracker a été relancé. Rechargez la page, puis réessayez.',
     notSaved: 'Pas enregistré : le tracker s’est arrêté. Ce que vous avez tapé reste ici.', failed: 'L’enregistrement n’a pas marché.',
+    stepHint: 'Entrée enregistre, Échap revient en arrière.', draft: c => `Pas encore enregistré : ${c}`, saveFirst: 'Enregistrez ou annulez d’abord ces changements.', undoLate: 'Cette ligne a été modifiée entre-temps : elle reste comme elle est.',
+    fileMoved: 'Un autre programme a modifié le fichier. Ce que vous avez tapé est toujours là : enregistrez à nouveau.', lineMoved: 'Un autre programme a modifié cette ligne. Ce que vous avez tapé est toujours là : vérifiez, puis enregistrez.', lineGone: 'Cette ligne n’est plus dans votre fichier. Ce que vous avez tapé est toujours là : copiez ce qu’il vous faut, puis annulez.',
     e_company: 'Écrivez le nom de l’entreprise.', e_date: 'Donnez le jour de la candidature. Il ne peut pas être dans le futur.', e_link: 'Le lien doit commencer par https://, http:// ou mailto:.',
     tabMail: 'Mails', mailLink: n => `Dans vos mails : ${num(n)} à vérifier`, mailLook: 'Chercher dans vos mails',
     mailFind: 'Retrouvez vos candidatures dans vos mails', mailIntro: 'Les mails que vous avez envoyés, et les confirmations reçues, disent où vous avez postulé et quel jour. Ce qui est trouvé s’affiche ici comme des suppositions, et rien n’entre dans votre liste avant votre accord.',
@@ -95,7 +99,7 @@ const WORDS = {
     copy: 'Copier', copied: 'Copié', mailAgain: 'Chercher à nouveau dans vos mails',
     mailAbout: n => (n ? `Environ ${num(n)} ${un(n, 'candidature', 'candidatures')} dans vos mails` : 'Aucune candidature trouvée dans vos mails'), mailKnown: n => `${num(n)} déjà dans votre liste.`, mailDates: (a, b) => `Mails du ${a} au ${b}.`,
     mailGuess: 'Ce sont des suppositions. Rien n’entre dans votre liste avant votre accord.', mailDone: 'Plus rien à vérifier.', mailBad: 'Les suppositions n’ont pas pu être lues.',
-    acceptSure: n => `Accepter les ${num(n)} sûres`, accepting: 'Enregistrement', sureDone: (n, left) => `${num(n)} ${un(n, 'acceptée', 'acceptées')}${left ? `, il en reste ${num(left)} à vérifier` : ''}.`,
+    answersLeft: n => `${num(n)} ${un(n, 'réponse à vérifier.', 'réponses à vérifier, une par une.')}`, acceptSure: n => `Accepter les ${num(n)} candidatures sûres`, accepting: 'Enregistrement', sureDone: (n, left) => `${num(n)} ${un(n, 'acceptée', 'acceptées')}${left ? `, il en reste ${num(left)} à vérifier` : ''}.`,
     answersHead: n => `${num(n)} ${un(n, 'réponse', 'réponses')} à une candidature de votre liste`, missingHead: n => `${num(n)} pas encore dans votre liste`,
     sure: 'Sûr', maybe: 'Peut-être', noRole: 'poste non précisé', dayUnknown: 'jour non précisé', nowStatus: (a, b) => [`${a}, `, `maintenant ${b}`], emailOf: d => `Mail du ${d}`, appliedOn: d => `Envoyée le ${d}`,
     accept: 'Accepter', acceptOf: c => `Accepter : ${c}`, notOne: 'Pas une candidature', notAnswer: 'Pas une réponse', dismissed: c => `Mise de côté : ${c}.`, mailTwice: r => `Déjà dans votre liste : ${r}.`,
@@ -112,7 +116,7 @@ for (const key of Object.keys(WORDS.fr)) WORDS.fr[key] = tied(WORDS.fr[key]);
 // ---------- State ----------
 
 const state = { ready: false, file: '', today: '', followUpDays: 8, version: null, rows: [], mail: null };
-const view = { lang: firstLanguage(), month: '', day: '', focus: '', panel: 'day', query: '', status: '', shown: 60, edit: null, before: null, fresh: new Map(), drawToday: true, dayFrom: '', mailEdit: null, mailNote: null, mailHow: false, mailDone: false };
+const view = { lang: firstLanguage(), month: '', day: '', focus: '', panel: 'day', query: '', status: '', shown: 60, edit: null, step: null, before: null, fresh: new Map(), drawToday: true, dayFrom: '', mailEdit: null, mailNote: null, mailHow: false, mailDone: false };
 const PAGE = 60, STROKES = 40;
 const LONGEST = { company: 200, role: 300, location: 200, link: 2000, cv_used: 300, note: 5000 };
 let T = WORDS[view.lang];
@@ -216,9 +220,9 @@ async function newToken() {
 async function load() {
   const [data, mail] = await Promise.all([call('GET', '/api/state'), readMail()]);
   const same = state.ready && data.version === state.version && data.today === state.today && data.file === state.file, sameMail = JSON.stringify(mail) === JSON.stringify(state.mail);
-  if (!sameMail) { state.mail = mail; if (!mail && view.panel === 'mail') view.panel = 'day'; if (view.mailEdit && !openGuesses().some(guess => guess.id === view.mailEdit.id)) view.mailEdit = null; }
+  if (!sameMail) { state.mail = mail; if (!mail && view.panel === 'mail') view.panel = 'day'; if (view.mailEdit && !openGuesses().some(guess => guess.id === view.mailEdit.id)) { if (unsaved(view.mailEdit)) toast(T.changed); view.mailEdit = null; } }
   if (same) return !sameMail;
-  const wasToday = state.today;
+  const wasToday = state.today, old = state.rows;
   Object.assign(state, { ready: true, file: String(data.file || ''), today: isDay(data.today) ? data.today : isoOf(Date.now()), followUpDays: data.followUpDays || 8, version: data.version });
   state.rows = (data.rows || []).map((row, index) => {
     const clean = { id: row.id, index };
@@ -236,11 +240,23 @@ async function load() {
     if (view.month === monthOf(wasToday) && view.day === state.today) view.month = monthOf(state.today);
     showFormDay();
   }
-  if (view.edit) { // the row being edited may have a new id, or be gone
-    const again = state.rows.find(row => signature(row) === view.edit.signature);
-    if (again) { view.edit.id = again.id; view.edit.index = again.index; } else view.edit = null;
-  }
+  if (view.edit) followEdit(old);
+  if (view.step) { view.step.row = sameRow(view.step.row); if (!view.step.row) { view.step = null; toast(T.changed); } }
   return true;
+}
+// The row being edited may have a new id, be changed by another program, or be gone. What was typed stays.
+function followEdit(old) {
+  const edit = view.edit, like = rows => rows.filter(row => row.company === edit.was.company && row.role === edit.was.role), was = like(old), now = like(state.rows);
+  // A changed line is only this one when no other line has, or had, the same company and role.
+  const same = sameRow(edit.was), row = same || (!edit.gone && was.length === 1 && now.length === 1 ? now[0] : null), typed = unsaved(edit);
+  if (!row) { if (!typed) view.edit = null; else if (!edit.gone) Object.assign(edit, { gone: true, message: T.lineGone }); return; }
+  if (!same) { // the fields that the student did not touch follow the file
+    const before = valuesOf(edit.was), after = valuesOf(row);
+    for (const key of Object.keys(after)) if (edit.values[key].trim() === before[key].trim()) edit.values[key] = after[key];
+    edit.node = null; if (typed) edit.message = T.lineMoved;
+  }
+  if (edit.gone) { edit.node = null; edit.gone = false; }
+  edit.was = row;
 }
 // What was guessed from the emails. null: this tracker cannot do it. A broken file of guesses must not hide the list.
 async function readMail() {
@@ -257,7 +273,9 @@ async function readMail() {
     })),
   };
 }
-const signature = row => JSON.stringify([row.date, row.company, row.role, row.link, row.status, row.note]);
+const signature = row => JSON.stringify([row.date, row.company, row.role, row.location, row.link, row.status, row.cv_used, row.note]);
+// The same line in the list as it is now: at its place, or moved.
+const sameRow = row => [state.rows[row.index], ...state.rows].find(one => one && signature(one) === signature(row));
 
 let isDown = false;
 function stopped(now) {
@@ -401,7 +419,11 @@ function renderPanel(moved) {
     tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
   }
   const panel = $('panel'); panel.setAttribute('aria-labelledby', `tab-${view.panel}`);
-  panel.replaceChildren(...({ day: dayList, due: dueList, all: allList, mail: mailList })[view.panel]().filter(Boolean));
+  const nodes = ({ day: dayList, due: dueList, all: allList, mail: mailList })[view.panel]().filter(Boolean);
+  if (view.edit && !(view.edit.node && nodes.some(node => node.contains(view.edit.node)))) { // its line is not in this list: what is not saved is shown first, never hidden
+    if (unsaved(view.edit)) nodes.unshift(el('section', { class: 'group' }, el('h3', {}, T.draft(nameOf(view.edit.was))), el('ul', { class: 'rows' }, editRow()))); else view.edit = null;
+  }
+  drawing = true; panel.replaceChildren(...nodes); drawing = false;
   if (moved) panel.animate([{ opacity: 0, transform: calm.matches ? 'none' : 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
 }
 
@@ -416,7 +438,7 @@ function dayList() {
   const first = !state.rows.length, last = !all.length && iso === state.today && state.rows.filter(row => row.counted && row.day && row.day < iso).reduce((max, row) => (row.day > max ? row.day : max), '');
   return [head, onlyNote(rows.length, all.length), rows.length && rowList(rows), first && importHelp(),
     last && el('p', { class: 'here soft' }, T.lastDay, ' ', el('button', { type: 'button', class: 'link', onclick: () => { chooseDay(last); $('panel-title').focus({ preventScroll: true }); } }, longDay(last))),
-    !first && iso <= state.today && el('p', { class: 'here' }, el('button', { type: 'button', class: 'link', onclick: () => openAdd(iso) }, T.addHere))];
+    !first && iso <= state.today && el('p', { class: 'here' }, el('button', { type: 'button', class: 'link', 'data-keep': 'add-here', onclick: () => openAdd(iso) }, T.addHere))];
 }
 const importHelp = () => el('div', { class: 'help' }, el('p', {}, T.import), el('code', {}, T.importCommand));
 
@@ -436,15 +458,15 @@ function allList() {
   return [title(query ? T.found(rows.length, query) : T.allTitle),
     state.rows.length > 0 && el('div', { class: 'filters', role: 'group', 'aria-label': T.filters }, filter('', T.everything, found.length), [...STATUSES, 'other'].filter(key => counts.get(key) || view.status === key).map(key => filter(key, T[`s_${key}`], counts.get(key) || 0))),
     !rows.length && (state.rows.length ? el('div', { class: 'none' }, el('p', {}, query ? T.nothing(query) : T.nothingFilter), el('button', { type: 'button', class: 'link', onclick: () => { clearSearch(); render(); $('search').focus(); } }, T.clear)) : importHelp()),
-    ...groups.map(group => el('section', { class: 'group' }, el('h3', {}, group.day ? el('button', { type: 'button', class: 'to-day', onclick: () => { goMonth(monthOf(group.day)); chooseDay(group.day); $('panel-title').focus({ preventScroll: true }); reveal(); } }, capital(longDay(group.day))) : T.noDate), rowList(group.rows))),
+    ...groups.map(group => el('section', { class: 'group' }, el('h3', {}, group.day ? el('button', { type: 'button', class: 'to-day', 'data-keep': `date-${group.day}`, onclick: () => { goMonth(monthOf(group.day)); chooseDay(group.day); $('panel-title').focus({ preventScroll: true }); reveal(); } }, capital(longDay(group.day))) : T.noDate), rowList(group.rows))),
     moreButton(rows.length)];
 }
 
-const moreButton = total => total > view.shown && el('button', { type: 'button', class: 'btn wide', onclick: () => {
+const moreButton = total => total > view.shown && el('button', { type: 'button', class: 'btn wide', 'data-keep': 'more', onclick: () => {
   const first = view.shown; view.shown += PAGE; renderPanel(); $('panel').querySelectorAll('.row')[first]?.focus({ preventScroll: true });
 } }, T.showMore(Math.min(PAGE, total - view.shown), total - view.shown));
 
-const rowList = (rows, extra) => el('ul', { class: 'rows' }, rows.map(row => (view.edit && view.edit.index === row.index ? editRow(row) : oneRow(row, extra))));
+const rowList = (rows, extra) => el('ul', { class: 'rows' }, rows.map(row => (view.edit && !view.edit.gone && view.edit.was.index === row.index ? editRow() : oneRow(row, extra))));
 
 // The searched words are marked inside the text.
 function marked(text) {
@@ -467,10 +489,38 @@ function oneRow(row, extra) {
     el('div', { class: 'what' },
       el('p', { class: 'company', dir: 'auto' }, row.company.trim() ? marked(row.company) : T.noCompany), row.role && el('p', { class: 'role', dir: 'auto' }, marked(row.role)),
       row.note && el('p', { class: 'note', dir: 'auto' }, marked(row.note)),
-      el('p', { class: 'facts' }, facts.map(fact => el('span', {}, fact)), link && el('a', { class: 'link', href: link, target: '_blank', rel: 'noopener noreferrer' }, link.startsWith('mailto:') ? T.write : T.offer),
+      el('p', { class: 'facts' }, facts.map(fact => el('span', {}, fact)), link && el('a', { class: 'link', 'data-keep': `offer-${row.index}`, href: link, target: '_blank', rel: 'noopener noreferrer' }, link.startsWith('mailto:') ? T.write : T.offer),
         el('button', { type: 'button', class: 'link quiet', 'data-keep': `edit-${row.index}`, 'aria-label': T.editOf(nameOf(row)), onclick: () => startEdit(row) }, T.edit))),
-    el('div', { class: 'where' }, statusSelect(row.group === 'other' ? row.status : row.group, { 'aria-label': T.statusOf(nameOf(row)), 'data-keep': `status-${row.index}`, onchange: event => changeStatus(row, event.target) })));
+    ...quickStatus(row));
 }
+
+// With the mouse, a choice is saved at once. The arrow keys go through every status on the way: then the choice waits in
+// view.step, until Enter or until the keyboard leaves the field. Escape brings the old one back.
+const chosen = row => (row.group === 'other' ? row.status : row.group);
+let drawing = false, pressed = false, stepping = false;
+function quickStatus(row) {
+  const byKey = () => { stepping = true; setTimeout(() => { stepping = false; }); }; // the key changes a closed list in the same moment; a choice in an open list comes later
+  const hint = el('p', { class: 'hint', hidden: !(view.step && view.step.row.index === row.index) }, T.stepHint);
+  const box = statusSelect(chosen(row), {
+    'aria-label': T.statusOf(nameOf(row)), 'data-keep': `status-${row.index}`, onkeypress: byKey, onblur: leaveStep,
+    onkeydown: event => {
+      if (!view.step || !['Enter', 'Escape'].includes(event.key)) return byKey();
+      event.preventDefault(); if (event.key === 'Enter') return saveStep(true);
+      view.step = null; withFocus(() => renderPanel());
+    },
+    onchange: event => {
+      const { value } = event.target; if (!stepping) { if (view.step && view.step.row.index === row.index) view.step = null; return changeStatus(row, value, true); }
+      const first = !view.step; view.step = value === chosen(row) ? null : { row, value, field: event.target }; hint.hidden = !view.step; if (first && view.step) say(T.stepHint);
+    },
+  });
+  if (!hint.hidden) { const select = box.querySelector('select'); select.value = view.step.value; paint(select); view.step.field = select; }
+  return [el('div', { class: 'where' }, box), hint];
+}
+function saveStep(stay) { const { row, value } = view.step; view.step = null; return changeStatus(row, value, stay); }
+// A press on a button also leaves the field: saving waits until the click is done, so that the button is still there.
+function leaveStep() { if (view.step && !drawing && !pressed) saveStep(); }
+function settle() { pressed = false; setTimeout(() => { if (view.step && !pressed && document.activeElement !== view.step.field) saveStep(); }); }
+const paint = select => { const box = select.closest('.status'); if (box) box.className = `status is-${STATUSES.includes(select.value) ? select.value : 'other'}`; };
 
 function statusSelect(value, props) {
   const known = STATUSES.includes(value), select = el('select', props, !known && el('option', { value }, value || T.noStatus), STATUSES.map(key => el('option', { value: key }, T[`s_${key}`])));
@@ -482,6 +532,7 @@ function statusSelect(value, props) {
 
 const openGuesses = () => (state.mail ? state.mail.guesses : []).filter(guess => guess.state === 'open')
   .sort((a, b) => (a.kind === b.kind ? b.sure - a.sure || b.date.localeCompare(a.date) : a.kind === 'status' ? -1 : 1));
+const isAnswer = guess => guess.kind === 'status' || guess.status !== 'sent', addable = guess => guess.sure && !isAnswer(guess); // an answer is never accepted in a group
 const guessName = guess => guess.company || (guess.row && guess.row.company) || T.noCompany;
 
 function mailEntry() {
@@ -495,10 +546,10 @@ function mailList() {
   const mail = state.mail;
   if (mail.error !== undefined) return [title(T.tabMail), el('p', { class: 'only' }, `${T.mailBad} ${mail.error}`), mailHow()];
   if (!mail.scannedAt) return [title(T.mailFind, T.mailIntro), mailHow()];
-  const open = openGuesses(), sure = open.filter(guess => guess.sure).length, shown = open.slice(0, view.shown), done = mail.guesses.filter(guess => guess.state !== 'open');
+  const open = openGuesses(), sure = open.filter(addable).length, answers = open.filter(isAnswer).length, shown = open.slice(0, view.shown), done = mail.guesses.filter(guess => guess.state !== 'open');
   const group = (kind, head) => { const all = open.filter(guess => guess.kind === kind), some = shown.filter(guess => guess.kind === kind); return some.length > 0 && el('section', { class: 'group' }, el('h3', {}, head(all.length)), el('ul', { class: 'rows' }, some.map(oneGuess))); };
   const about = [mail.applications > 0 && mail.known > 0 && T.mailKnown(mail.known), isDay(mail.from) && isDay(mail.to) && T.mailDates(shortDay(mail.from), shortDay(mail.to))].filter(Boolean).join(' ');
-  return [title(T.mailAbout(mail.applications), about), el('p', { class: 'only' }, open.length ? T.mailGuess : T.mailDone),
+  return [title(T.mailAbout(mail.applications), about), el('p', { class: 'only' }, open.length ? T.mailGuess : T.mailDone, answers > 0 && ` ${T.answersLeft(answers)}`),
     sure > 1 && el('p', { class: 'here' }, el('button', { type: 'button', class: 'btn', 'data-keep': 'mail-sure', onclick: event => acceptSure(event.currentTarget) }, T.acceptSure(sure))),
     group('status', T.answersHead), group('new', T.missingHead), moreButton(open.length),
     done.length > 0 && el('div', { class: 'checked' }, el('button', { type: 'button', class: 'link quiet', 'data-keep': 'mail-done', 'aria-expanded': String(view.mailDone), onclick: () => { view.mailDone = !view.mailDone; withFocus(() => renderPanel()); } }, T.checked(done.length)), view.mailDone && el('ul', { class: 'rows' }, done.map(oneChecked))),
@@ -538,7 +589,8 @@ const oneChecked = guess => el('li', { class: 'row' }, el('div', { class: 'what'
   el('p', { class: 'where' }, el('button', { type: 'button', class: 'link', 'data-keep': `back-${guess.id}`, 'aria-label': T.putBackOf(guessName(guess)), onclick: event => { event.currentTarget.disabled = true; reopen([guess.id]); } }, T.putBack)));
 
 function editGuess(guess, message) {
-  view.mailNote = null; view.mailEdit = { id: guess.id, message, values: { company: guess.company, role: guess.role, date: guess.date, status: guess.status } };
+  if (unsaved(view.mailEdit) && view.mailEdit.id !== guess.id) return holdOn(view.mailEdit);
+  view.mailNote = null; view.mailEdit = { id: guess.id, message, was: guess, values: valuesOf(guess) };
   renderPanel(); ($('m-company') || $('m-status')).focus({ preventScroll: true });
 }
 function guessForm(guess) {
@@ -548,7 +600,8 @@ function guessForm(guess) {
   (guess.kind === 'status' ? ['status'] : ['company', 'role', 'date', 'status']).map(name => field(name, edit.values[name], `m-${name}`)),
   guess.subject && el('p', { class: 'why' }, el('span', { class: 'subject' }, T.quote(guess.subject))), error, el('p', { class: 'acts' }, el('button', { type: 'submit', class: 'btn solid' }, T.accept), el('button', { type: 'button', class: 'link', onclick: close }, T.cancel)));
   if (edit.message) { error.textContent = edit.message; error.hidden = false; edit.message = ''; }
-  return el('li', { class: 'row editing', 'data-guess': guess.id, 'aria-label': T.editOf(guessName(guess)) }, form);
+  edit.node = el('li', { class: 'row editing', 'data-guess': guess.id, 'aria-label': T.editOf(guessName(guess)) }, form);
+  return edit.node;
 }
 
 // The guess goes to the left, where the calendar is. Nothing moves for the keyboard, or when the student asked for calm.
@@ -564,7 +617,7 @@ async function acceptGuess(guess, fields, event, form, error) {
   const at = placeOf(guess), button = event.currentTarget; if (!form) button.disabled = true;
   try {
     const { row } = await post(guess, { action: 'accept', ...fields });
-    view.mailEdit = null; view.mailNote = null;
+    if (form) view.mailEdit = null; view.mailNote = null;
     if (guess.kind === 'new' && row && isDay(row.date)) { if (row.sentCounted) view.fresh.set(row.date, 1); view.month = monthOf(row.date); }
     await Promise.all([leave(guess, event), load().catch(() => {})]); render(); nextGuess(at);
     const name = (row && row.company) || fields.company || guessName(guess), group = row && STATUSES.includes(row.statusGroup) ? row.statusGroup : fields.status || guess.status;
@@ -579,7 +632,8 @@ async function dismissGuess(guess, event) {
   } catch (problem) { await mailProblem(problem, guess); }
 }
 async function acceptSure(button) {
-  const sure = openGuesses().filter(guess => guess.sure); button.disabled = true; button.textContent = T.accepting;
+  if (unsaved(view.mailEdit)) return holdOn(view.mailEdit);
+  const sure = openGuesses().filter(addable); button.disabled = true; button.textContent = T.accepting;
   try {
     await call('POST', '/api/mail/accept-sure', {}); await load().catch(() => {});
     const done = sure.filter(guess => state.mail.guesses.some(other => other.id === guess.id && other.state === 'accepted')), days = done.filter(guess => guess.kind === 'new' && guess.date).map(guess => guess.date).sort();
@@ -698,23 +752,41 @@ function twice(matches) {
   box.hidden = false; box.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 }
 
+// What a form shows for a row of the list, or for a guess.
+const valuesOf = row => ('day' in row ? { company: row.company, role: row.role, date: row.day, status: chosen(row), location: row.location, link: row.link, cv_used: row.cv_used, note: row.note } : { company: row.company, role: row.role, date: row.date, status: row.status });
+// Is there something in this form that closing it would lose?
+function unsaved(edit) {
+  if (!edit) return false;
+  const before = valuesOf(edit.was); return Boolean(edit.half) || Object.keys(edit.values).some(key => edit.values[key].trim() !== before[key].trim());
+}
+const closeEdit = () => { if (!unsaved(view.edit)) view.edit = null; };
+function holdOn(edit) { // one form at a time: go back to the one that is not saved
+  const error = edit.node?.querySelector('.error'); if (!edit.node?.isConnected) return toast(T.saveFirst);
+  error.textContent = T.saveFirst; error.hidden = false; edit.node.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+  (edit.node.querySelector('input') || edit.node.querySelector('select')).focus({ preventScroll: true });
+}
+
 function startEdit(row) {
-  view.edit = { id: row.id, index: row.index, signature: signature(row), was: row, values: { company: row.company, role: row.role, date: row.day, status: row.group === 'other' ? row.status : row.group, location: row.location, link: row.link, cv_used: row.cv_used, note: row.note } };
+  if (unsaved(view.edit)) return holdOn(view.edit);
+  view.edit = { was: row, values: valuesOf(row) };
   renderPanel(); $('e-company').focus({ preventScroll: true });
 }
-function stopEdit() { const index = view.edit?.index; view.edit = null; renderPanel(); keepTo(`edit-${index}`); }
-function editRow(row) {
-  const edit = view.edit, error = el('p', { class: 'error', id: 'e-error', role: 'alert', hidden: true });
+function stopEdit() { const edit = view.edit; view.edit = null; renderPanel(); (edit && !edit.gone && keepTo(`edit-${edit.was.index}`)) || $('panel-title').focus({ preventScroll: true }); }
+function editRow() {
+  const edit = view.edit; if (edit.node && edit.lang === view.lang && !edit.message) return edit.node; // the same form, with the place of the cursor
+  const error = el('p', { class: 'error', id: 'e-error', role: 'alert', hidden: true });
   const form = el('form', { class: 'fields', novalidate: true, autocomplete: 'off',
-    oninput: () => { edit.values = { ...edit.values, ...read(form) }; }, onkeydown: event => { if (event.key === 'Escape') { event.preventDefault(); stopEdit(); } },
+    oninput: () => { edit.values = { ...edit.values, ...read(form) }; edit.half = form.elements.date.validity.badInput; }, onkeydown: event => { if (event.key === 'Escape') { event.preventDefault(); stopEdit(); } },
     onsubmit: event => { event.preventDefault(); saveEdit(form, error); } },
   ['company', 'role', 'date', 'status', 'location', 'link', 'cv_used', 'note'].map(name => field(name, edit.values[name], `e-${name}`)),
   error, el('p', { class: 'acts' }, el('button', { type: 'submit', class: 'btn solid' }, T.save), el('button', { type: 'button', class: 'link', onclick: stopEdit }, T.cancel)));
   if (edit.message) { error.textContent = edit.message; error.hidden = false; edit.message = ''; }
-  return el('li', { class: 'row editing', 'aria-label': T.editOf(nameOf(row)) }, form);
+  edit.lang = view.lang; edit.node = el('li', { class: 'row editing', 'aria-label': T.editOf(nameOf(edit.was)) }, form);
+  return edit.node;
 }
 async function saveEdit(form, error) {
-  const edit = view.edit, now = read(form), was = edit.was, before = { company: was.company, role: was.role, date: was.day, status: was.group === 'other' ? was.status : was.group, location: was.location, link: was.link, cv_used: was.cv_used, note: was.note }, change = {};
+  const edit = view.edit, now = read(form), was = edit.was, before = valuesOf(was), change = {};
+  if (edit.gone) { error.textContent = T.lineGone; error.hidden = false; return; }
   for (const key of Object.keys(before)) if (now[key] !== undefined && now[key] !== before[key].trim()) change[key] = now[key];
   fine(form, error);
   if (form.elements.date.validity.badInput) return wrong(form, error, new Problem('field', { field: 'date' }));
@@ -722,40 +794,53 @@ async function saveEdit(form, error) {
   if (change.company === '') return wrong(form, error, new Problem('field', { field: 'company' }));
   busy(form, true, T.saving);
   try {
-    await call('PATCH', `/api/rows/${encodeURIComponent(edit.id)}`, { ...change, version: state.version });
+    // The server writes today for an offer that becomes "sent" without a day. This form shows a day: that one is meant.
+    await call('PATCH', `/api/rows/${encodeURIComponent(was.id)}`, { ...(change.status === undefined ? {} : { date: was.date }), ...change, version: state.version });
     view.edit = null; if (isDay(change.date || '')) { view.month = monthOf(change.date); if (view.panel === 'day') view.day = change.date; view.focus = change.date; }
-    toast(T.saved(now.company || nameOf(was))); await load().catch(() => {}); render(); keepTo(`edit-${edit.index}`) || $('panel-title').focus({ preventScroll: true });
+    toast(T.saved(now.company || nameOf(was))); await load().catch(() => {}); render(); keepTo(`edit-${was.index}`) || $('panel-title').focus({ preventScroll: true });
   } catch (problem) {
     if (!problem.kind) throw problem;
-    if (problem.kind === 'changed') { edit.message = T.changed; await load().catch(() => {}); if (!view.edit) toast(T.changed); render(); $('e-company')?.focus({ preventScroll: true }); }
+    if (problem.kind === 'changed') { edit.message = T.fileMoved; await load().catch(() => {}); render(); $('e-company')?.focus({ preventScroll: true }); }
     else { busy(form, false, T.save); wrong(form, error, problem); }
   }
 }
 
 // ---------- Changing a status ----------
 
-async function changeStatus(row, select) {
-  const status = select.value;
-  select.disabled = true;
-  const after = await patch(row, { status });
+// One after the other: a second choice waits until the list is up to date after the first one.
+let lastWrite = Promise.resolve();
+const inTurn = work => (lastWrite = lastWrite.then(work, work));
+
+// "stay": the keyboard goes back to this field. Otherwise it stays where the student went.
+function changeStatus(given, status, stay) {
+  if (view.step) saveStep();
+  const select = document.querySelector(`[data-keep="status-${given.index}"]`); if (select) select.disabled = true;
+  return inTurn(() => writeStatus(given, status, stay));
+}
+async function writeStatus(given, status, stay) {
+  // Only this same line: its number, or the same company and role, can be another application now.
+  const row = sameRow(given), after = row && await patch(row, { status }); if (!row) toast(T.changed);
   if (after) {
     // An offer found last week and sent today was applied to today: the server moves its day, and undo puts both back.
     const moved = after.date !== row.date, sentToday = status === 'sent' && !row.counted && after.date === state.today;
     if (sentToday) view.fresh.set(state.today, 1);
     const back = { status: row.status, ...(moved ? { date: row.day } : {}) }, canUndo = row.group !== 'other' && (!moved || row.day); // the word of the file, such as "envoyé"
-    render(); keepTo(`status-${row.index}`) || $('panel-title').focus({ preventScroll: true });
-    toast(sentToday ? T.nowSent(nameOf(row), shortDay(state.today)) : T.nowIs(nameOf(row), T[`s_${status}`].toLocaleLowerCase(T.locale)), canUndo && T.undo, async () => {
-      const now = state.rows[row.index];
-      if (now && now.company === row.company && now.role === row.role && await patch(now, back)) { render(); toast(T.undone); }
-    });
-  } else { render(); keepTo(`status-${row.index}`); }
+    const left = sameRow({ ...after, index: row.index }); // its place may be another one now
+    render(); if (stay) (left && keepTo(`status-${left.index}`)) || $('panel-title').focus({ preventScroll: true });
+    toast(sentToday ? T.nowSent(nameOf(row), shortDay(state.today)) : T.nowIs(nameOf(row), T[`s_${status}`].toLocaleLowerCase(T.locale)), canUndo && left && T.undo, () => inTurn(async () => {
+      const now = sameRow(left); if (!now) return toast(T.undoLate); // changed by hand since: an undo would lose it
+      if (await patch(now, back)) toast(T.undone); render();
+    }));
+  } else { render(); const now = sameRow(given); if (stay) (now && keepTo(`status-${now.index}`)) || $('panel-title').focus({ preventScroll: true }); }
 }
-async function patch(row, change) {
+async function patch(row, change, again) {
   try { const { row: after } = await call('PATCH', `/api/rows/${encodeURIComponent(row.id)}`, { ...change, version: state.version }); await load().catch(() => {}); return after; }
   catch (problem) {
     if (!problem.kind) throw problem;
-    if (problem.kind === 'changed') { await load().catch(() => {}); toast(T.changed); }
-    else if (problem.kind !== 'stopped') toast(problem.kind === 'token' ? T.badToken : problem.data.error || T.failed);
+    if (problem.kind === 'changed') { // somewhere else in the file: this line is still the same, so the change is still right
+      await load().catch(() => {}); const same = !again && sameRow(row); if (same) return patch(same, change, true);
+      toast(T.changed);
+    } else if (problem.kind !== 'stopped') toast(problem.kind === 'token' ? T.badToken : problem.data.error || T.failed);
     return null;
   }
 }
@@ -779,12 +864,12 @@ function goMonth(month, options = {}) {
 function chooseDay(iso) {
   // Leaving the day of "Add an application for this day" with nothing typed: the form is back to today.
   if (view.dayFrom === 'link' && iso !== $('a-date').value && !$('a-company').value.trim() && !$('a-role').value.trim()) setFormDay(state.today, '');
-  view.day = iso; view.panel = 'day'; view.edit = null; view.before = null;
+  view.day = iso; view.panel = 'day'; closeEdit(); view.before = null;
   if (iso) { view.month = monthOf(iso); view.focus = iso; }
   withFocus(() => { renderCalendar(); renderPanel(true); });
   const n = state.rows.filter(row => row.day === iso).length; say(`${$('panel-title').textContent}, ${n}`);
 }
-function openPanel(name) { if (view.panel === name) return; view.panel = name; view.shown = PAGE; view.edit = null; view.mailEdit = null; view.mailNote = null; withFocus(() => { renderCalendar(); renderPanel(true); }); }
+function openPanel(name) { if (view.panel === name) return; view.panel = name; view.shown = PAGE; closeEdit(); if (!unsaved(view.mailEdit)) view.mailEdit = null; view.mailNote = null; withFocus(() => { renderCalendar(); renderPanel(true); }); }
 // On a phone the list is under the calendar: bring its title into view, only when it is out of sight.
 function reveal() { const top = document.querySelector('.book').getBoundingClientRect().top; if (top > innerHeight * .7 || top < 0) document.querySelector('.book').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); }
 
@@ -795,7 +880,7 @@ function search(text, now) {
 }
 function setStatusFilter(key) { const was = searching(); view.status = key; applySearch(was); }
 function applySearch(was) {
-  view.shown = PAGE; view.edit = null;
+  view.shown = PAGE; closeEdit();
   if (searching()) {
     if (!was) view.before = { month: view.month, panel: view.panel };
     view.panel = 'all';
@@ -807,8 +892,18 @@ function applySearch(was) {
 }
 function clearSearch() { clearTimeout(typing); view.query = ''; view.status = ''; view.before = null; view.shown = PAGE; $('search').value = ''; }
 
-// Drawing again must not lose the keyboard position.
-function withFocus(work) { const key = document.activeElement?.dataset?.keep; work(); if (key) keepTo(key); }
+// Drawing again must not lose the keyboard position. The fields of a line follow this line, when other lines were added or removed.
+let drawn = [];
+function placeNow(keep) {
+  const [, name, index] = /^(edit|status|offer)-(\d+)$/.exec(keep) || [], was = drawn[index], at = state.rows[index]; if (!was) return keep;
+  const now = sameRow(was) || (drawn.length === state.rows.length && at.company === was.company && at.role === was.role ? at : null); return now ? `${name}-${now.index}` : '';
+}
+function withFocus(work) {
+  const at = document.activeElement, { day } = at?.dataset || {}, keep = view.step && view.step.field === at ? `status-${view.step.row.index}` : placeNow(at?.dataset?.keep), place = keep ? `[data-keep="${CSS.escape(keep)}"]` : day ? `[data-day="${day}"]` : at?.id ? `#${at.id}` : '';
+  work(); drawn = state.rows;
+  if (place && document.activeElement !== at) document.querySelector(place)?.focus({ preventScroll: true });
+  if (view.step && !document.querySelector(`[data-keep="status-${view.step.row.index}"]`)) saveStep(); // its line is no longer shown
+}
 function keepTo(key) { const node = document.querySelector(`[data-keep="${CSS.escape(key)}"]`); node?.focus({ preventScroll: true }); return node; }
 function render(way, moved) {
   if (!state.ready) return;
@@ -856,7 +951,9 @@ $('add').addEventListener('input', event => { if (event.target.id === 'a-company
 $('add').addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('writing')) { openSheet(false); $('add-open').focus(); } });
 $('add-open').addEventListener('click', () => { const open = !document.body.classList.contains('writing'); openSheet(open); if (open) $('a-company').focus(); });
 $('add-more').addEventListener('click', () => { const open = $('add-details').hidden; details(open); if (open) $('a-status').focus(); });
-document.addEventListener('change', event => { const box = event.target.closest?.('.status'); if (box) box.className = `status is-${STATUSES.includes(event.target.value) ? event.target.value : 'other'}`; });
+document.addEventListener('change', event => paint(event.target));
+document.addEventListener('pointerdown', () => { pressed = true; }, true); document.addEventListener('keydown', () => { pressed = false; }, true);
+for (const end of ['pointerup', 'pointercancel']) document.addEventListener(end, settle, true);
 
 // The command line or Internship Hunter may have changed the file: look again when the student comes back.
 let looked = 0;

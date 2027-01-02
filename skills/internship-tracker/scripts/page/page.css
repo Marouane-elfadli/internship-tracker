@@ -184,6 +184,7 @@ td { padding: 1px; height: 1px; vertical-align: top; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .875rem; line-height: 1.5rem; color: var(--soft); }
 .note { font-size: .875rem; color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .where { max-width: 10rem; }
+.hint { grid-column: 1 / -1; color: var(--soft); font-size: .875rem; text-align: right; }
 .status { position: relative; display: inline-flex; align-items: center; max-width: 100%; font-size: .9375rem; }
 .status select { appearance: none; field-sizing: content; width: 100%; min-height: 1.75rem; padding: 0 1.25rem 0 .125rem; background: none; border: 0; border-radius: 3px; text-overflow: ellipsis; cursor: pointer; }
 .status option { background: var(--paper); color: var(--ink); }

@@ -9,7 +9,7 @@ const { CsvProblem, parseCsv, writeCsv, readValue, encodeValue } = require('./cs
 const { parseDay, monthFirst, readDay, addDays } = require('./days.cjs');
 const { words, companyKey, sameOffer, similarName } = require('./matching.cjs');
 const { Problem } = require('./problem.cjs');
-const { readBytes, realFile, backupOf, replace, withLock } = require('./store.cjs');
+const { readBytes, realFile, backupOf, isOurs, replace, withLock } = require('./store.cjs');
 
 const COLUMNS = ['date', 'company', 'role', 'location', 'link', 'score', 'status', 'cv_used', 'note'];
 const NEEDED = ['date', 'company', 'status'];
@@ -42,6 +42,15 @@ class Duplicate extends Problem {
 
 class Changed extends Problem {
   constructor() { super('The file changed in the meantime.'); }
+}
+
+// The list is not the one that the tool wrote last: an undo would also take away what someone else wrote.
+class ChangedOutside extends Problem {
+  constructor(known, rows) {
+    super(known ? 'Your list was changed by hand or by another program after the last change of Internship Tracker. Nothing was undone.'
+      : 'The last change of this list was made by an older version, which did not note what it wrote. Something may have been added by hand since. Nothing was undone.');
+    Object.assign(this, rows);
+  }
 }
 
 // ---- Where the file is ----
@@ -296,7 +305,8 @@ function updateIn({ table }, before, changes, context) {
 }
 
 // Puts the backup back. The present file becomes the backup, so a second undo cancels the first one.
-function undo(file, { today, followUpDays = FOLLOW_UP_DAYS, wait = LOCK_WAIT } = {}) {
+// Throws ChangedOutside when the list was written by someone else since the last change, unless "force" is true.
+function undo(file, { today, followUpDays = FOLLOW_UP_DAYS, wait = LOCK_WAIT, force = false } = {}) {
   const target = realFile(file);
   const nothing = () => new Problem('There is nothing to undo: no earlier version of the file was kept.');
   if (!fs.existsSync(backupOf(target))) throw nothing();
@@ -308,8 +318,11 @@ function undo(file, { today, followUpDays = FOLLOW_UP_DAYS, wait = LOCK_WAIT } =
     const earlier = list(backup);
     let present = [];
     try { present = now ? list(now) : []; } catch { /* the present file is broken: undo is there to repair it */ }
+    const rows = { removed: missingFrom(earlier, present), restored: missingFrom(present, earlier) };
+    const ours = now ? isOurs(target, now) : true;
+    if (!ours && !force) throw new ChangedOutside(ours === false, rows);
     if (!replace(target, { expected: now, before: now || backup, after: backup, lock })) throw new Changed();
-    return { removed: missingFrom(earlier, present), restored: missingFrom(present, earlier) };
+    return rows;
   });
 }
 
@@ -326,6 +339,6 @@ function missingFrom(others, list) {
 }
 
 module.exports = {
-  COLUMNS, STATUSES, FOLLOW_UP_DAYS, Problem, Duplicate, Changed,
+  COLUMNS, STATUSES, FOLLOW_UP_DAYS, Problem, Duplicate, Changed, ChangedOutside,
   statusFrom, cleanText, checkLink, locate, decode, load, rowsOf, addApplication, addMany, updateApplication, changeList, undo,
 };

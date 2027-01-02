@@ -60,6 +60,17 @@ test('only what is new is chosen: importing twice adds nothing', () => {
   assert.deepEqual([second.added.length, second.already.length], [0, 4]);
 });
 
+test('another job in a company of the list is new, even when one of the two roles says nothing', () => {
+  const rows = list('company,role,date\nOCP,Stage PFE,2026-12-01\nCapgemini Maroc,Data Engineer,2026-12-01\nBlue Lantern,Tester,2026-12-01\nRed Boat,,2026-12-01\n').entries;
+  const names = (text) => { const { added, already } = choose(list(`company,role,date,link\n${text}\n`).entries, rows); return [added, already].map((some) => some.map(({ company, role }) => `${company}: ${role}`)); };
+  const others = ['OCP,Cybersecurity analyst,2026-12-01,', 'OCP,Web developer,2026-12-01,', 'Capgemini France,Data Engineer,2026-12-01,', 'OCP,,2026-12-01,', 'Red Boat,Analyst,2026-12-01,'];
+  assert.deepEqual(names(others.join('\n')), [['OCP: Cybersecurity analyst', 'OCP: Web developer', 'Capgemini France: Data Engineer', 'OCP: ', 'Red Boat: Analyst'], []]);
+  assert.deepEqual(names('ocp,stage pfe,,\nCapgemini Morocco SA,Data Engineering intern,,\nBlue Lantern SARL,Tester (H/F),,\nRed Boat,,,'), [[], ['ocp: stage pfe', 'Capgemini Morocco SA: Data Engineering intern', 'Blue Lantern SARL: Tester (H/F)', 'Red Boat: ']]);
+  const both = choose(list('company,role,date\nCapgemini Maroc,Data Engineer,2026-12-01\nCapgemini France,Data Engineer,2026-12-01\n').entries, []);
+  assert.equal(both.added.length, 2, 'two countries in the same file are two lines');
+  assert.equal(choose(rows, rows).added.length, 0, 'a list imported into itself adds nothing');
+});
+
 test('the demo list of the README is a valid list, with invented links only', () => {
   const { entries, noDay, noStatus, leftOut } = list(demoText(TODAY));
   assert.ok(entries.length > 40);

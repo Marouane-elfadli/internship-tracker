@@ -14,6 +14,7 @@ const rows = (file) => rowsOf(load(file), context);
 const add = (file, input, more) => addApplication(file, input, { ...context, ...more });
 const update = (file, company, changes, more) => updateApplication(file, (all) => all.find((row) => row.company === company), changes, { ...context, ...more });
 const files = (file) => fs.readdirSync(path.dirname(file)).sort();
+const KEPT = ['applications.csv', 'applications.csv.bak', 'applications.csv.sha256'];
 
 // Everything that can go wrong in a real file: a BOM, two kinds of line endings, needless quotes, commas, quotes and
 // line breaks in cells, two extra columns, unknown statuses, an empty date, a short line, a long line, an empty line, no last line ending.
@@ -197,7 +198,51 @@ test('one backup is kept, undo brings it back, and undo again cancels the undo',
   assert.equal(read(file), second);
   undo(file, context);
   assert.match(read(file), /82,interview,/);
-  assert.deepEqual(files(file), ['applications.csv', 'applications.csv.bak']);
+  assert.deepEqual(files(file), KEPT);
+});
+
+test('undo refuses when the file changed after the last change of the tool, and changes nothing', () => {
+  const file = withRows('2026-12-20,Blue Lantern,Data Engineer,,,,sent,,');
+  update(file, 'Blue Lantern', { status: 'answered' });
+  const written = read(file);
+  fs.appendFileSync(file, '2026-12-30,Hand Typed,Tester,,,,sent,,\n');
+  const before = files(file).map((name) => read(path.join(path.dirname(file), name)));
+  assert.throws(() => undo(file, context), (error) => error instanceof Problem && /changed/.test(error.message) && error.removed.some(({ company }) => company === 'Hand Typed'));
+  assert.deepEqual(files(file).map((name) => read(path.join(path.dirname(file), name))), before);
+  fs.writeFileSync(file, written);
+  undo(file, context);
+  assert.equal(rows(file)[0].status, 'sent', 'the same bytes again: nothing is lost by an undo');
+  fs.appendFileSync(file, '2026-12-30,Hand Typed,Tester,,,,sent,,\n');
+  assert.throws(() => undo(file, context), /changed/, 'also after an undo');
+  update(file, 'Hand Typed', { status: 'refused' });
+  undo(file, context);
+  assert.deepEqual(rows(file).map(({ company, status }) => [company, status]), [['Blue Lantern', 'sent'], ['Hand Typed', 'sent']], 'the change after the hand-typed line is undone, the line stays');
+  fs.writeFileSync(file, 'not a list at all');
+  assert.throws(() => undo(file, context), /changed/);
+  undo(file, { ...context, force: true });
+  assert.equal(rows(file).length, 2, 'a broken file can still be repaired');
+});
+
+test('a backup of an older version says nothing about later changes: undo asks first', () => {
+  const file = withRows('2026-12-20,Blue Lantern,Data Engineer,,,,sent,,', '2026-12-30,Hand Typed,Tester,,,,sent,,');
+  fs.writeFileSync(`${file}.bak`, `${HEADER}\n`);
+  const before = read(file);
+  assert.throws(() => undo(file, context), (error) => error instanceof Problem && /older version/.test(error.message) && error.removed.some(({ company }) => company === 'Hand Typed'));
+  assert.deepEqual([read(file), read(`${file}.bak`), files(file)], [before, `${HEADER}\n`, ['applications.csv', 'applications.csv.bak']]);
+  undo(file, { ...context, force: true });
+  assert.deepEqual([read(file), read(`${file}.bak`)], [`${HEADER}\n`, before]);
+  undo(file, context);
+  assert.equal(read(file), before, 'from now on, the tool knows its last change');
+});
+
+test('a note of the last change that cannot be read counts as not known, and a forced undo still works', () => {
+  const file = withRows('2026-12-20,Blue Lantern,Data Engineer,,,,sent,,');
+  update(file, 'Blue Lantern', { status: 'answered' });
+  fs.rmSync(`${file}.sha256`);
+  fs.mkdirSync(`${file}.sha256`);
+  assert.throws(() => undo(file, context), /no record|not known|older version/i);
+  undo(file, { ...context, force: true });
+  assert.equal(rows(file)[0].status, 'sent');
 });
 
 test('without a list, a change or an undo is refused and makes no folder', () => {
@@ -287,7 +332,7 @@ test('a lock left by a crash is ignored after 30 seconds, a fresh one is respect
   const old = new Date(Date.now() - 31000);
   fs.utimesSync(lock, old, old);
   add(file, { company: 'Orange' }, { wait: 150 });
-  assert.deepEqual(files(file), ['applications.csv', 'applications.csv.bak']);
+  assert.deepEqual(files(file), KEPT);
 });
 
 test('several programs writing at the same time lose nothing', async () => {
@@ -311,7 +356,7 @@ test('several programs writing at the same time lose nothing', async () => {
   for (const name of ['Alpha', 'Beta', 'Gamma']) {
     assert.deepEqual(all.filter(({ note }) => note === `by ${name}`).map(({ company }) => company), Array.from({ length: 12 }, (_, i) => `${name} ${i}`));
   }
-  assert.deepEqual(files(file), ['applications.csv', 'applications.csv.bak'], 'no lock and no temporary file is left');
+  assert.deepEqual(files(file), KEPT, 'no lock and no temporary file is left');
 });
 
 test('a file that cannot be replaced is left as it was, with its backup', { skip: process.platform === 'win32' ? false : 'only Windows refuses to replace an open file' }, async () => {
@@ -324,7 +369,7 @@ test('a file that cannot be replaced is left as it was, with its backup', { skip
     await new Promise((open) => { holder.stdout.once('data', open); });
     assert.throws(() => update(file, 'Blue Lantern', { status: 'refused' }), /Excel/);
     assert.deepEqual([read(file), read(`${file}.bak`)], [now, backup]);
-    assert.deepEqual(files(file), ['applications.csv', 'applications.csv.bak']);
+    assert.deepEqual(files(file), KEPT);
   } finally {
     const closed = new Promise((done) => { holder.once('close', done); });
     holder.kill();

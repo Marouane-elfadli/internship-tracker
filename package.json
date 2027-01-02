@@ -1,6 +1,6 @@
 {
   "name": "@marouane-elfadli/internship-tracker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer.",
   "keywords": ["internship", "stage", "job-search", "applications", "tracker", "students", "csv", "cli", "claude-code"],

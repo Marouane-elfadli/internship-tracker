@@ -2,7 +2,7 @@
 // The file on the disk: one writer at a time, a complete file or no change at all, and one backup.
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomBytes } = require('node:crypto');
+const { createHash, randomBytes } = require('node:crypto');
 const { Problem } = require('./problem.cjs');
 
 const STALE_AFTER = 30000; // a lock older than this was left by a program that stopped
@@ -11,6 +11,8 @@ const BUSY = new Set(['EBUSY', 'EPERM', 'EACCES']);
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const backupOf = (file) => `${file}.bak`;
+const markOf = (file) => `${file}.sha256`; // what this tool wrote last, to see that someone else changed the file since
+const sumOf = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 // On Windows, a file that another program is touching can be refused for a short moment.
 function patiently(action, wait = 1500) {
@@ -93,6 +95,18 @@ function writeTemporary(file, bytes, mode) {
   return temporary;
 }
 
+// Is this still what the tool wrote last? null: not known, the last change was made by a version that did not note it.
+function isOurs(file, bytes) {
+  let mark;
+  try { mark = readBytes(markOf(file))?.toString('latin1').match(/^[\da-f]{64}(?= )/)?.[0]; } catch { /* it cannot be read: not known */ }
+  return mark ? mark === sumOf(bytes) : null;
+}
+
+// The change is already made: a mark that cannot be written must not say that it failed. An old mark only makes undo ask.
+function writeMark(file, bytes, mode) {
+  try { patiently(() => fs.writeFileSync(markOf(file), `${sumOf(bytes)}  ${path.basename(file)}\n`, { mode })); } catch { /* undo will ask */ }
+}
+
 // Puts "after" in the file and "before" in its backup. Returns false, and changes nothing, when the file
 // is no longer the one that was read ("expected", null for no file).
 function replace(file, { expected, before, after, lock }) {
@@ -115,6 +129,7 @@ function replace(file, { expected, before, after, lock }) {
       if (error.code === 'EEXIST') return false;
       throw error;
     }
+    writeMark(file, after, mode);
     return true;
   } catch (error) {
     throw cannotWrite(file, error);
@@ -140,4 +155,4 @@ function withLock(file, wait, work) {
   try { return work(lock); } finally { lock.release(); }
 }
 
-module.exports = { readBytes, realFile, backupOf, replace, writeAlone, withLock };
+module.exports = { readBytes, realFile, backupOf, isOurs, replace, writeAlone, withLock };

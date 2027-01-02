@@ -60,14 +60,14 @@ The last one answers, with an invented list:
 | `status <company> interview` | Saves an answer |
 | `due` | Who should I follow up with? After 8 days without an answer, or `--days N` |
 | `list`, `stats` | Everything, by status, days or words, and the totals |
-| `import old-list.csv` | Brings in the list you already have, from Excel or Google Sheets, in French or English |
+| `import old-list.csv` | Brings in the list you already have, from Excel or Google Sheets, in French or English. It names every line that it leaves out because you already have it. |
 | `export --ics` | Puts the follow-ups to come in your calendar |
 | `mail my-mail.mbox` | Which applications are in my mail and not in my list? |
-| `undo` | Cancels the last change |
+| `undo` | Cancels the last change. If you edited the file yourself since, it stops and shows what would go. `--force` does it anyway. |
 
 A day can be `today`, `yesterday`, `2026-12-23`, `23/12/2026` (the day first), `"23 December"`, `hier` or `"23 décembre"`. `--help` shows every option.
 
-The statuses are found, prepared, approved, sent, answered, interview, refused, accepted and skipped. When an offer that you had only found becomes "sent", its day becomes the day you sent it.
+The statuses are found, prepared, approved, sent, answered, interview, refused, accepted and skipped. When an offer that you had only found becomes "sent", its day becomes the day you sent it. In the Edit form of the page, the day you see is the day that is saved.
 
 ## Find your applications in your mail
 
@@ -76,7 +76,7 @@ The emails you sent and the confirmations you received say where you applied. In
 - **With Claude Code**, say "check my Gmail". Claude searches the emails about your applications and only reads them. Their text then goes to Claude.
 - **On your computer only**: download your mail with [Google Takeout](https://takeout.google.com) (choose Mail only), unzip it, then run `internship-tracker mail my-mail.mbox`.
 
-Check the guesses on the page, or with `mail --accept 1,3-5` and `mail --dismiss 2`. The tool never asks for your Gmail password, and it does not keep the text of your emails.
+Check the guesses on the page, or with `mail --accept 1,3-5` and `mail --dismiss 2`. `mail --accept sure`, or the button on the page, adds all the sure applications at once. It never accepts an answer (interview, refused, accepted) and never changes a line of your list: those you check one by one. The tool never asks for your Gmail password, and it does not keep the text of your emails.
 
 ## Use it with Claude Code
 
@@ -95,7 +95,7 @@ date,company,role,location,link,score,status,cv_used,note
 ```
 
 - A change touches one line. The other lines, your own columns and your own words stay exactly as they were.
-- The version before the last change is kept beside it, in `applications.csv.bak`.
+- The version before the last change is kept beside it, in `applications.csv.bak`. The small file `applications.csv.sha256` lets `undo` see that you edited the list yourself since.
 - Close the file in Excel before you add something: Excel blocks it while it is open.
 
 [Internship Hunter](https://github.com/Marouane-elfadli/internship-hunter) finds offers and saves them in the same file. Each tool also works alone.

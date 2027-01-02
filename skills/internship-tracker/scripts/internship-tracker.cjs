@@ -9,7 +9,7 @@ const { clean } = require('./lib/terminal.cjs');
 const commands = require('./lib/commands.cjs');
 const { startServer } = require('./lib/server.cjs');
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const PORT = 4620;
 const HELP = `Internship Tracker ${VERSION}
 Which internship did I apply to, and on which day? A list, a calendar and the follow-ups, in one file that stays on your computer.
@@ -27,10 +27,12 @@ Which internship did I apply to, and on which day? A list, a calendar and the fo
   internship-tracker import <file.csv>     add a list you already have (shows it first, --yes to add)
   internship-tracker export --ics [file]   the follow-ups for your calendar
   internship-tracker undo                  cancel the last change
+      --force                              even if the list was changed by hand since
   internship-tracker mail <mail.mbox>      find your applications in your mail, as guesses to check
       --since day  --me address            reads .mbox (Google Takeout), .eml, .json, or - for JSON from a pipe
   internship-tracker mail --list
-  internship-tracker mail --accept 1,3-5   put these guesses in the list (or: --accept sure)
+  internship-tracker mail --accept 1,3-5   put these guesses in the list
+  internship-tracker mail --accept sure    add all the sure applications; answers are accepted by number
       --company  --role  --date  --status  to correct one guess while you accept it
   internship-tracker mail --dismiss 2      not an application (--reopen 2 brings it back)
 
@@ -60,10 +62,10 @@ const ALLOWED = {
   status: ['date', 'note', 'role', 'pick'],
   import: ['yes', 'status'],
   export: ['ics', 'days'],
-  undo: [],
+  undo: ['force'],
   mail: [...READS, 'since', 'me', 'list', 'accept', 'dismiss', 'reopen', 'company', 'role', 'date', 'status', 'again'],
 };
-const SWITCHES = new Set(['again', 'json', 'yes', 'no-open', 'help', 'version', 'list']);
+const SWITCHES = new Set(['again', 'force', 'json', 'yes', 'no-open', 'help', 'version', 'list']);
 
 function readOptions(argv) {
   const words = [];

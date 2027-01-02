@@ -263,6 +263,8 @@ function decideOne(list, id, { action, ...fields }, context) {
   return { guess, row: result.row };
 }
 
-const acceptSure = (list, context) => decide(list, (guesses) => guesses.filter((guess) => guess.sure && guess.state === 'open'), 'accept', {}, context, true);
+// An answer, or any other change of a line of the list, is never accepted in a group: a wrong one would hide a real answer.
+const isAnswer = (guess) => guess.kind === 'status' || guess.status !== 'sent';
+const acceptSure = (list, context) => decide(list, (guesses) => guesses.filter((guess) => guess.sure && guess.state === 'open' && !isAnswer(guess)), 'accept', {}, context, true);
 
-module.exports = { guessesFile, readGuesses, scanMail, decide, decideOne, acceptSure };
+module.exports = { guessesFile, readGuesses, scanMail, decide, decideOne, acceptSure, isAnswer };
